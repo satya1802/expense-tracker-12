@@ -36,3 +36,21 @@ class Session(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Category(Base):
+    """An expense category, owned by exactly one account (AC-032, NFR-001).
+
+    Every account is seeded with the same default names (Food, Transport, Housing,
+    Entertainment) the moment it is created (AC-031), but each row belongs to one
+    user's account only: two accounts never share a category row, even when the
+    name is the same.
+    """
+
+    __tablename__ = "categories"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(100), nullable=False)

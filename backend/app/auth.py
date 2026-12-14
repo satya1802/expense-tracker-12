@@ -28,11 +28,15 @@ from sqlalchemy.orm import Session
 from app.api_model import ApiModel
 from app.database import get_db
 from app.errors import INVALID_CREDENTIALS, NOT_AUTHENTICATED
+from app.models import Category, User
 from app.models import Session as SessionRecord
-from app.models import User
 
 ADMIN_ROLE = "admin"
 USER_ROLE = "user"
+
+# AC-031: every account gets these the moment it is created, so there is no setup step
+# before a user can categorize an expense.
+DEFAULT_CATEGORY_NAMES = ("Food", "Transport", "Housing", "Entertainment")
 
 # AC-007 / NFR-003: how long a session survives without a protected call before it is
 # treated as expired. The platform sets SESSION_IDLE_MINUTES on every deployed app; a
@@ -91,9 +95,21 @@ def ensure_user(session: Session, *, email: str, password: str, role: str) -> bo
     }
     if _KEY_COLUMN.type.python_type is str:
         values[_KEY] = str(uuid4())
-    session.add(User(**values))
+    user = User(**values)
+    session.add(user)
     session.flush()
+    seed_default_categories(session, user)
     return True
+
+
+def seed_default_categories(session: Session, user: User) -> None:
+    """Give a brand new account its own Food/Transport/Housing/Entertainment rows
+    (AC-031), scoped to this account only (AC-032, NFR-001).
+    """
+    user_id = getattr(user, _KEY)
+    for name in DEFAULT_CATEGORY_NAMES:
+        session.add(Category(id=str(uuid4()), user_id=user_id, name=name))
+    session.flush()
 
 
 def _hash_token(token: str) -> str:
