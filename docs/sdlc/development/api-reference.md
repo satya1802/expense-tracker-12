@@ -5,9 +5,11 @@
 <!-- sdlc:auto:start endpoints -->
 | Method | Path | Handler | Source | Summary |
 |---|---|---|---|---|
-| POST | /auth/login | login | `backend/app/auth.py:130` | — |
-| GET | /auth/me | me | `backend/app/auth.py:138` | — |
-| GET | /health | health | `backend/app/main.py:87` | Liveness probe, and the only route here that is not a stub. |
+| POST | /auth/login | login | `backend/app/auth.py:205` | — |
+| POST | /auth/logout | logout | `backend/app/routers/auth.py:22` | — |
+| GET | /auth/me | me | `backend/app/auth.py:220` | — |
+| GET | /categories | list_categories | `backend/app/routers/categories.py:23` | — |
+| GET | /health | health | `backend/app/main.py:95` | Liveness probe, and the only route here that is not a stub. |
 <!-- sdlc:auto:end endpoints -->
 
 <!-- sdlc:auto:start drift -->
@@ -15,13 +17,11 @@
 
 - DELETE /account
 - DELETE /expenses/{id}
-- GET /categories
 - GET /expenses
 - GET /me
 - PATCH /categories/{id}
 - PATCH /expenses/{id}
 - PATCH /me/currency
-- POST /auth/logout
 - POST /auth/password-reset/confirm
 - POST /auth/password-reset/request
 - POST /auth/register
@@ -34,5 +34,5 @@
 <!-- sdlc:auto:end drift -->
 
 <!-- sdlc:auto:start source -->
-Generated from commit `2a10a91`
+Generated from commit `6080168`
 <!-- sdlc:auto:end source -->
