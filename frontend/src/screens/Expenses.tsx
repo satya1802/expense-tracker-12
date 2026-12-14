@@ -321,6 +321,7 @@ export default function Screen() {
       >
         <div data-wf="b-0-0" className="min-w-[220px]">
           <h1
+            data-testid="expenses-title"
             className="text-[32px] font-bold leading-none tracking-tight"
             style={{ fontFamily: brand.fontHeading }}
           >
@@ -332,6 +333,7 @@ export default function Screen() {
         </div>
         <Button
           data-wf="b-0-1"
+          data-testid="add-expense-btn"
           onClick={openAdd}
           className={"min-h-[44px] border-2 px-5 text-[15px] font-semibold " + focus}
           style={{
@@ -376,6 +378,7 @@ export default function Screen() {
             </Label>
             <Input
               data-wf="i-1-0-0"
+              data-testid="start-date-01-nov-2026-select"
               id="f-start"
               type="date"
               value={draft.start}
@@ -395,6 +398,7 @@ export default function Screen() {
             </Label>
             <Input
               data-wf="i-1-0-1"
+              data-testid="end-date-14-dec-2026-select"
               id="f-end"
               type="date"
               value={draft.end}
@@ -414,6 +418,7 @@ export default function Screen() {
             </Label>
             <Select
               data-wf="i-1-0-2"
+              data-testid="category-all-categories-select"
               id="f-cat"
               value={draft.category}
               onChange={(e) => setDraft({ ...draft, category: e.target.value })}
@@ -426,6 +431,7 @@ export default function Screen() {
           </div>
           <Button
             data-wf="i-1-0-3"
+            data-testid="apply-filters-select"
             type="submit"
             className={"min-h-[44px] border-2 px-4 text-sm font-semibold " + focus}
             style={{
@@ -440,6 +446,7 @@ export default function Screen() {
           </Button>
           <Button
             data-wf="i-1-0-4"
+            data-testid="clear-filters-select"
             type="button"
             onClick={clearFilters}
             className={"min-h-[44px] border-2 border-transparent px-4 text-sm underline " + focus}
@@ -463,6 +470,7 @@ export default function Screen() {
 
       <section
         data-wf="b-2-0"
+        data-testid="total-shown-usd-1-248-50-18-expense-card"
         className="mt-4 flex flex-wrap items-end justify-between gap-4 border-2 px-5 py-4"
         style={{ borderColor: ink }}
       >
@@ -554,6 +562,7 @@ export default function Screen() {
         ) : visible.length > 0 ? (
           <div className="mt-3 overflow-x-auto border-2" style={{ borderColor: ink }}>
             <Table
+              data-testid="your-expenses-table"
               className="w-full min-w-[640px] text-left text-[14px]"
               style={{ fontVariantNumeric: "tabular-nums", borderCollapse: "collapse" }}
             >
@@ -693,25 +702,27 @@ export default function Screen() {
       {listState === "ready" && visible.length === 0 ? (
         <section data-wf="b-4-0" className="mt-3 border-2 p-8" style={{ borderColor: ink }}>
           {expenses.length === 0 ? (
-            <Empty
-              title="No expenses yet"
-              description="Log what you spent, from a flat white to the rent. The first entry takes about ten seconds."
-              action={
-                <Button
-                  onClick={openAdd}
-                  className={"min-h-[44px] border-2 px-5 text-sm font-semibold " + focus}
-                  style={{
-                    backgroundColor: ink,
-                    color: "#ffffff",
-                    borderColor: ink,
-                    borderRadius: brand.radius,
-                    outlineColor: accent,
-                  }}
-                >
-                  <Plus size={16} aria-hidden="true" /> Add your first expense
-                </Button>
-              }
-            />
+            <div data-testid="no-expenses-yet-add-your-first-exp-empty">
+              <Empty
+                title="No expenses yet"
+                description="Log what you spent, from a flat white to the rent. The first entry takes about ten seconds."
+                action={
+                  <Button
+                    onClick={openAdd}
+                    className={"min-h-[44px] border-2 px-5 text-sm font-semibold " + focus}
+                    style={{
+                      backgroundColor: ink,
+                      color: "#ffffff",
+                      borderColor: ink,
+                      borderRadius: brand.radius,
+                      outlineColor: accent,
+                    }}
+                  >
+                    <Plus size={16} aria-hidden="true" /> Add your first expense
+                  </Button>
+                }
+              />
+            </div>
           ) : (
             <Empty
               title="Nothing in this range"
@@ -751,6 +762,7 @@ export default function Screen() {
         >
           <div
             data-wf="b-5-0"
+            data-testid="edit-expense-modal"
             ref={panelRef}
             role="dialog"
             aria-modal="true"
@@ -911,6 +923,7 @@ export default function Screen() {
               >
                 <Button
                   data-wf="b-6-0"
+                  data-testid="save-expense-btn"
                   type="submit"
                   className={"min-h-[44px] w-full border-2 px-4 text-sm font-semibold " + focus}
                   style={{
@@ -940,6 +953,7 @@ export default function Screen() {
                 </Button>
                 <Button
                   data-wf="b-6-2"
+                  data-testid="delete-expense-btn"
                   type="button"
                   disabled={modal.mode === "add"}
                   onClick={() => setModalConfirm(true)}
@@ -966,6 +980,7 @@ export default function Screen() {
       <p className="mt-6 text-sm">
         <button
           data-wf="b-7-0"
+          data-testid="need-another-category-manage-catego-link"
           type="button"
           onClick={() => navigate("categories")}
           className={"font-semibold underline underline-offset-2 " + focus}

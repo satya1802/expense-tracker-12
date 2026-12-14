@@ -212,7 +212,7 @@ export default function Screen() {
       <div style={rule} />
 
       {/* Default currency */}
-      <form onSubmit={onSave} className="pt-6">
+      <form data-testid="default-currency-form" onSubmit={onSave} className="pt-6">
         <div data-wf="b-1-0">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className={sectionH} style={{ fontFamily: brand.fontHeading }}>
@@ -234,6 +234,7 @@ export default function Screen() {
               </Label>
               <Select
                 id="default-currency"
+                data-testid="currency-usd-us-dollar-input"
                 data-wf="i-1-0-0"
                 className="ob-field mt-2 h-11 w-full bg-white px-3 text-[15px]"
                 style={{ color: ink }}
@@ -306,6 +307,7 @@ export default function Screen() {
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
           <Button
             data-wf="b-2-0"
+            data-testid="save-currency-btn"
             type="submit"
             disabled={saveState === "saving"}
             className="h-12 w-full justify-center text-[15px] font-bold tracking-tight sm:w-1/2"
@@ -419,6 +421,7 @@ export default function Screen() {
         </p>
         <Button
           data-wf="b-6-0"
+          data-testid="delete-my-account-btn"
           ref={deleteBtnRef}
           onClick={() => setOpen(true)}
           className="mt-5 h-12 w-full justify-center gap-2 text-[15px] font-bold sm:w-1/2"
@@ -444,6 +447,7 @@ export default function Screen() {
           }}
         >
           <div
+            data-testid="confirm-account-deletion-modal"
             ref={panelRef}
             role="dialog"
             aria-modal="true"
@@ -517,6 +521,7 @@ export default function Screen() {
             <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Button
                 data-wf="b-8-0"
+                data-testid="delete-everything-btn"
                 onClick={onDeleteEverything}
                 disabled={deleting}
                 className="h-12 w-full justify-center text-[15px] font-bold"

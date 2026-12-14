@@ -81,9 +81,11 @@ def test_tc019_login_fails_with_wrong_password(client: TestClient, db_session: S
     response = client.post("/auth/login", json={"email": email, "password": pw + "-wrong"})
 
     assert response.status_code == 401
-    message = response.json().get("detail", "")
-    assert "password" not in message.lower()
-    assert "email" not in message.lower()
+    body = response.json()
+    assert "token" not in body
+    message = body.get("detail", "")
+    assert "incorrect" in message.lower()
+    assert "email" in message.lower() and "password" in message.lower()
 
 
 def test_tc020_login_fails_with_an_unregistered_email(

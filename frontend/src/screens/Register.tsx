@@ -18,6 +18,7 @@ const FIELDS = [
   {
     key: "email",
     wf: "i-2-0-0",
+    testid: "email-input",
     label: "Email",
     extra: "",
     type: "email",
@@ -27,6 +28,7 @@ const FIELDS = [
   {
     key: "password",
     wf: "i-2-0-1",
+    testid: "password-at-least-8-characters-input",
     label: "Password",
     extra: "(at least 8 characters)",
     type: "password",
@@ -36,6 +38,7 @@ const FIELDS = [
   {
     key: "confirm",
     wf: "i-2-0-2",
+    testid: "confirm-password-input",
     label: "Confirm password",
     extra: "",
     type: "password",
@@ -180,6 +183,7 @@ export default function Screen() {
           <div className="lg:col-span-7">
             <h1
               data-wf="b-0-0"
+              data-testid="create-account-title"
               className="text-[32px] font-bold leading-[1.1] tracking-[-0.02em] sm:text-[40px]"
               style={{ fontFamily: brand.fontHeading }}
             >
@@ -285,6 +289,7 @@ export default function Screen() {
                         <div className="px-4 pb-4 pt-1 sm:pt-4">
                           <Input
                             data-wf={f.wf}
+                            data-testid={f.testid}
                             id={"reg-" + f.key}
                             ref={refs[f.key]}
                             type={f.type}
@@ -355,6 +360,7 @@ export default function Screen() {
                 ) : (
                   <Button
                     type="submit"
+                    data-testid="create-account-btn"
                     disabled={busy}
                     aria-busy={busy ? "true" : "false"}
                     className="ol-focus ol-btn flex w-full items-center justify-center gap-3 text-[15px] font-bold tracking-[0.02em]"
@@ -388,6 +394,7 @@ export default function Screen() {
             <p data-wf-parent="b-4-0" className="mt-8 text-[14px]">
               <button
                 data-wf="b-4-0"
+                data-testid="already-have-an-account-sign-in-link"
                 type="button"
                 onClick={() => navigate("sign-in")}
                 className="ol-focus font-medium underline decoration-2 underline-offset-4"

@@ -62,11 +62,11 @@ export default function Screen() {
     setFormError("");
 
     if (next.email) {
-      emailRef.current && emailRef.current.focus();
+      emailRef.current?.focus();
       return;
     }
     if (next.password) {
-      passwordRef.current && passwordRef.current.focus();
+      passwordRef.current?.focus();
       return;
     }
 
