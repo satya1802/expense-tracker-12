@@ -79,6 +79,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Expense */
+        post: operations["create_expense_expenses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -121,6 +138,54 @@ export interface components {
             email: string;
             /** Role */
             role: string;
+        };
+        /**
+         * ExpenseCreate
+         * @description What POST /expenses accepts.
+         *
+         *     Amount, date and category are required (AC-013, AC-015); note is optional
+         *     (AC-014); currency is optional and, when left out, the expense is recorded in
+         *     the signed-in user's configured default currency with no conversion (AC-017).
+         *
+         *     Each required field is typed as optional here so a missing one reaches the
+         *     handler as `None` instead of failing FastAPI's own validation: the handler
+         *     checks it against the acceptance criteria and reports which field is missing
+         *     (AC-015) or why the amount is invalid (AC-016), rather than a generic 422.
+         */
+        ExpenseCreate: {
+            /** Amount */
+            amount?: number | null;
+            /** Date */
+            date?: string | null;
+            /** Categoryid */
+            categoryId?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Currency */
+            currency?: string | null;
+        };
+        /**
+         * ExpenseRead
+         * @description An expense as saved and returned to its owner (AC-013, AC-014, AC-017).
+         */
+        ExpenseRead: {
+            /** Id */
+            id: string;
+            /** Amount */
+            amount: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Categoryid */
+            categoryId: string;
+            /** Categoryname */
+            categoryName: string;
+            /** Note */
+            note?: string | null;
+            /** Currency */
+            currency: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -279,6 +344,53 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    create_expense_expenses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseRead"];
+                };
+            };
+            /** @description The expense could not be saved: check the amount, date, and category. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sign in first, or your session has expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

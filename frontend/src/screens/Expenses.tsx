@@ -6,6 +6,7 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import { api } from "@/api/client";
 
 const { Button, Input, Textarea, Label, Select, Table, THead, TBody, TR, TH, TD, Empty } = UI;
 
@@ -126,6 +127,7 @@ export default function Screen() {
   const [values, setValues] = React.useState(BLANK);
   const [errors, setErrors] = React.useState({});
   const [modalConfirm, setModalConfirm] = React.useState(false);
+  const [saving, setSaving] = React.useState(false);
 
   const timer = React.useRef(null);
   const firstField = React.useRef(null);
@@ -194,43 +196,55 @@ export default function Screen() {
     setModal(null);
     setModalConfirm(false);
   }
-  function save(ev) {
+  async function save(ev) {
     ev.preventDefault();
     const next = {};
     const amt = values.amount.trim();
-    if (!amt) next.amount = "Enter an amount, for example 24.50.";
+    if (!amt) next.amount = "Amount is required";
     else if (!/^\d+(\.\d{1,2})?$/.test(amt) || Number(amt) <= 0)
-      next.amount = "Use a positive number with up to two decimals, like 24.50.";
-    if (!values.expense_date) next.expense_date = "Pick the date you spent this.";
-    if (!values.category_id) next.category_id = "Choose a category.";
+      next.amount = "Enter a valid amount";
+    if (!values.expense_date) next.expense_date = "Date is required";
+    if (!values.category_id) next.category_id = "Category is required";
     setErrors(next);
     if (Object.keys(next).length) return;
     const note = values.note.trim();
     if (modal.mode === "add") {
-      const id = "exp_" + Math.floor(Math.random() * 9000 + 1000);
-      setExpenses((prev) =>
-        [
-          {
-            id,
-            category_id: values.category_id,
+      setSaving(true);
+      try {
+        const { data, error } = await api.POST("/expenses", {
+          body: {
             amount: Number(amt),
-            expense_date: values.expense_date,
-            note,
+            date: values.expense_date,
+            category_id: values.category_id,
+            note: note || undefined,
           },
-          ...prev,
-        ].sort((a, b) => (a.expense_date < b.expense_date ? 1 : -1)),
-      );
-      setNewId(id);
-      setFlash({
-        tone: "ok",
-        text:
-          CURRENCY +
-          " " +
-          fmtMoney(Number(amt)) +
-          " added under " +
-          catName(values.category_id) +
-          ".",
-      });
+        });
+        if (error || !data) {
+          setErrors({ amount: "Enter a valid amount" });
+          setSaving(false);
+          return;
+        }
+        const id = data.id;
+        setExpenses((prev) =>
+          [
+            {
+              id,
+              category_id: data.category_id,
+              amount: data.amount,
+              expense_date: data.date,
+              note: data.note || "",
+            },
+            ...prev,
+          ].sort((a, b) => (a.expense_date < b.expense_date ? 1 : -1)),
+        );
+        setNewId(id);
+        setFlash({ tone: "ok", text: "Expense saved" });
+      } catch {
+        setErrors({ amount: "Enter a valid amount" });
+        setSaving(false);
+        return;
+      }
+      setSaving(false);
     } else {
       setExpenses((prev) =>
         prev.map((e) =>
@@ -246,34 +260,15 @@ export default function Screen() {
         ),
       );
       setNewId(modal.id);
-      setFlash({
-        tone: "ok",
-        text:
-          "Expense updated. The total now reads " +
-          CURRENCY +
-          " " +
-          fmtMoney(total) +
-          " or less, depending on your filters.",
-      });
+      setFlash({ tone: "ok", text: "Expense saved" });
     }
     closeModal();
   }
   function remove(id) {
-    const gone = expenses.find((e) => e.id === id);
     setExpenses((prev) => prev.filter((e) => e.id !== id));
     setRowConfirm(null);
     closeModal();
-    setFlash({
-      tone: "ok",
-      text:
-        "Deleted " +
-        CURRENCY +
-        " " +
-        fmtMoney(gone.amount) +
-        " from " +
-        fmtDate(gone.expense_date) +
-        ".",
-    });
+    setFlash({ tone: "ok", text: "Expense deleted" });
   }
   function trapTab(ev) {
     if (ev.key === "Escape") {
@@ -632,7 +627,7 @@ export default function Screen() {
                       {rowConfirm === e.id ? (
                         <span className="inline-flex items-center gap-2">
                           <span className="text-[13px]" style={{ color: accent }}>
-                            Delete this one?
+                            Delete this expense? This cannot be undone.
                           </span>
                           <button
                             type="button"
@@ -704,7 +699,7 @@ export default function Screen() {
           {expenses.length === 0 ? (
             <div data-testid="no-expenses-yet-add-your-first-exp-empty">
               <Empty
-                title="No expenses yet"
+                title="No expenses yet — add your first expense"
                 description="Log what you spent, from a flat white to the rent. The first entry takes about ten seconds."
                 action={
                   <Button
@@ -725,7 +720,7 @@ export default function Screen() {
             </div>
           ) : (
             <Empty
-              title="Nothing in this range"
+              title="No expenses match your filters"
               description={
                 "No expenses from " +
                 rangeLabel +
@@ -888,8 +883,7 @@ export default function Screen() {
               {modalConfirm ? (
                 <div className="wf-row border-2 p-3" style={{ borderColor: accent }}>
                   <p className="text-[14px]" style={{ color: accent }}>
-                    Delete this expense for good? The running total drops by {CURRENCY}{" "}
-                    {fmtMoney(Number(values.amount) || 0)}.
+                    Delete this expense? This cannot be undone.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button
@@ -925,7 +919,11 @@ export default function Screen() {
                   data-wf="b-6-0"
                   data-testid="save-expense-btn"
                   type="submit"
-                  className={"min-h-[44px] w-full border-2 px-4 text-sm font-semibold " + focus}
+                  disabled={saving}
+                  className={
+                    "min-h-[44px] w-full border-2 px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60 " +
+                    focus
+                  }
                   style={{
                     backgroundColor: ink,
                     color: "#ffffff",
@@ -938,6 +936,7 @@ export default function Screen() {
                 </Button>
                 <Button
                   data-wf="b-6-1"
+                  data-testid="cancel-btn"
                   type="button"
                   onClick={closeModal}
                   className={"min-h-[44px] w-full border-2 px-4 text-sm " + focus}

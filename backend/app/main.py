@@ -12,6 +12,8 @@ from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import inspect
@@ -20,9 +22,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app import auth
 from app.auth import find_active_session
 from app.database import DATABASE_URL, engine, get_db
-from app.errors import NOT_AUTHENTICATED
+from app.errors import INVALID_EXPENSE, NOT_AUTHENTICATED
 from app.routers import auth as auth_sessions
-from app.routers import categories
+from app.routers import categories, expenses
 from app.seed import seed_from_env
 
 _ALEMBIC_INI = Path(__file__).resolve().parent.parent / "alembic.ini"
@@ -90,12 +92,28 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(auth_sessions.router)
 app.include_router(categories.router)
+app.include_router(expenses.router)
 
 
 @app.get("/health")
 async def health() -> dict[str, str]:
     """Liveness probe, and the only route here that is not a stub."""
     return {"status": "ok"}
+
+
+@app.exception_handler(RequestValidationError)
+async def _expense_body_errors(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """AC-016: an amount that is not a valid number (e.g. a string) fails Pydantic's own
+    type check before the route body runs. Everywhere else this stays FastAPI's usual
+    422; for POST /expenses the API spec promises AC-015/AC-016's 400 INVALID_EXPENSE
+    for every bad field on this body, so here it is translated to that instead.
+    """
+    if request.url.path == "/expenses" and request.method == "POST":
+        return JSONResponse(
+            status_code=INVALID_EXPENSE.status_code,
+            content={"detail": INVALID_EXPENSE.message},
+        )
+    return await request_validation_exception_handler(request, exc)
 
 
 def _bearer_token(request: Request) -> str | None:
