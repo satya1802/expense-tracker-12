@@ -6,6 +6,8 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import { api } from "@/api/client";
+import { clearSessionToken } from "@/lib/api";
 
 const { Button, Card, Input, Label, Select, Avatar } = UI;
 
@@ -107,8 +109,18 @@ export default function Screen() {
   };
 
   const onSignOut = () => {
+    if (signingOut) return;
     setSigningOut(true);
-    after(600, () => navigate("sign-in"));
+    // AC-006: the session ends either way -- a revoked token on the server, or one the
+    // server no longer recognises -- so the local session is always cleared and the
+    // user is always sent back to sign in.
+    api
+      .POST("/auth/logout")
+      .catch(() => undefined)
+      .finally(() => {
+        clearSessionToken();
+        navigate("sign-in");
+      });
   };
 
   const closeModal = () => {
@@ -185,6 +197,7 @@ export default function Screen() {
 
       <header data-wf="b-0-0" className="pb-4">
         <h1
+          data-testid="settings-title"
           className="text-[34px] font-bold leading-none tracking-tight"
           style={{ fontFamily: brand.fontHeading }}
         >
@@ -337,6 +350,7 @@ export default function Screen() {
         </h2>
 
         <Card
+          data-testid="signed-in-as-sam-example-com-card"
           data-wf="b-3-0"
           className="mt-4 bg-white p-4"
           style={{ border: "2px solid " + ink, borderRadius: brand.radius }}
@@ -376,6 +390,7 @@ export default function Screen() {
 
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
           <Button
+            data-testid="sign-out-btn"
             data-wf="b-4-0"
             variant="secondary"
             onClick={onSignOut}

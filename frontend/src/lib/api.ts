@@ -46,3 +46,29 @@ export function clearSessionToken(): void {
     // Nothing to clear if storage was never reachable.
   }
 }
+
+// AC-007: a protected action attempted once the idle session lifetime has passed leaves
+// this marker (sessionStorage: it only needs to survive the redirect back to sign-in, not
+// across tabs or browser restarts) so the sign-in screen can show the expiry notice once,
+// then clear it so a plain, later sign-in does not repeat it.
+const SESSION_EXPIRED_KEY = "session_expired";
+
+export function markSessionExpired(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(SESSION_EXPIRED_KEY, "1");
+  } catch {
+    // Nothing to mark if storage was never reachable.
+  }
+}
+
+export function consumeSessionExpired(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const wasExpired = window.sessionStorage.getItem(SESSION_EXPIRED_KEY) === "1";
+    if (wasExpired) window.sessionStorage.removeItem(SESSION_EXPIRED_KEY);
+    return wasExpired;
+  } catch {
+    return false;
+  }
+}

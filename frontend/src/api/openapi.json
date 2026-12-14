@@ -34,6 +34,9 @@
               }
             }
           },
+          "401": {
+            "description": "The email or password is incorrect."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -64,6 +67,36 @@
                 }
               }
             }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Logout",
+        "description": "Revoke the caller's session (AC-006): its token no longer grants access.",
+        "operationId": "logout_auth_logout_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogoutResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first, or your session has expired."
           }
         },
         "security": [
@@ -165,6 +198,18 @@
           "token"
         ],
         "title": "LoginResponse"
+      },
+      "LogoutResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": "Signed out."
+          }
+        },
+        "type": "object",
+        "title": "LogoutResponse",
+        "description": "What POST /auth/logout returns: confirmation that the session is gone."
       },
       "ValidationError": {
         "properties": {

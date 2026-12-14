@@ -5,21 +5,19 @@ import React from "react";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import { api } from "@/api/client";
+import { setSessionToken, consumeSessionExpired } from "@/lib/api";
 
 const { Check } = Icons;
 
 const PRODUCT = "expense tracker-1";
-
-// The one account that exists in this prototype. Any other address shows the
-// generic "credentials do not match" path (US-002 / AC-005).
-const ACCOUNT_EMAIL = "nadia.keller@fastmail.de";
 
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const mix = (colour, percent) => `color-mix(in srgb, ${colour} ${percent}%, transparent)`;
 
 export default function Screen() {
   const navigate = useNavigate();
-  const [email, setEmail] = React.useState(ACCOUNT_EMAIL);
+  const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [errors, setErrors] = React.useState({});
   const [formError, setFormError] = React.useState("");
@@ -33,6 +31,15 @@ export default function Screen() {
   React.useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
 
+  // AC-007: a protected action attempted after the session's idle lifetime expired
+  // leaves a marker for the next time this screen is reached; show it once and
+  // clear it so a later sign-in does not repeat a stale notice.
+  React.useEffect(() => {
+    if (consumeSessionExpired()) {
+      setFormError("Your session has expired, please sign in again");
+    }
+  }, []);
+
   const rule = `2px solid ${brand.primaryColor}`;
   const hairline = `1px solid ${mix(brand.primaryColor, 18)}`;
   const field = { border: rule, borderRadius: brand.radius, height: 44 };
@@ -40,7 +47,7 @@ export default function Screen() {
   const done = status === "done";
   const locked = busy || done;
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     if (locked) return;
 
@@ -50,8 +57,6 @@ export default function Screen() {
     else if (!EMAIL_SHAPE.test(trimmed))
       next.email = "This is missing an @ or a domain. Check for a typo.";
     if (!password) next.password = "Enter your password.";
-    else if (password.length < 8)
-      next.password = "Passwords on this app are 8 characters or longer.";
 
     setErrors(next);
     setFormError("");
@@ -66,17 +71,22 @@ export default function Screen() {
     }
 
     setStatus("submitting");
-    later(() => {
-      if (trimmed.toLowerCase() !== ACCOUNT_EMAIL) {
+    try {
+      const { data } = await api.POST("/auth/login", {
+        body: { email: trimmed, password },
+      });
+      if (!data) {
         setStatus("idle");
-        setFormError(
-          "That email and password do not match an account. Both are kept as you typed them, so check them and try again.",
-        );
+        setFormError("Invalid email or password");
         return;
       }
+      setSessionToken(data.token);
       setStatus("done");
       later(() => navigate("expenses"), 750);
-    }, 900);
+    } catch {
+      setStatus("idle");
+      setFormError("Invalid email or password");
+    }
   };
 
   const labelClass = "block text-[11px] font-bold uppercase tracking-[0.16em]";
@@ -124,6 +134,7 @@ export default function Screen() {
           }}
         >
           <h1
+            data-testid="sign-in-title"
             data-wf="b-0-0"
             className="text-4xl font-bold tracking-tight"
             style={{ fontFamily: brand.fontHeading }}
@@ -138,13 +149,14 @@ export default function Screen() {
             Sign in to see your own expenses, filters and totals.
           </p>
 
-          <form className="mt-10" onSubmit={handleSubmit} noValidate>
+          <form data-testid="form-1" className="mt-10" onSubmit={handleSubmit} noValidate>
             <div data-wf="b-2-0" className="space-y-5">
               <div className="space-y-2">
                 <label htmlFor="signin-email" className={labelClass}>
                   Email
                 </label>
                 <input
+                  data-testid="email-input"
                   data-wf="i-2-0-0"
                   id="signin-email"
                   ref={emailRef}
@@ -182,6 +194,7 @@ export default function Screen() {
                   Password
                 </label>
                 <input
+                  data-testid="password-input"
                   data-wf="i-2-0-1"
                   id="signin-password"
                   ref={passwordRef}
@@ -230,6 +243,7 @@ export default function Screen() {
             ) : null}
 
             <button
+              data-testid="sign-in-btn"
               data-wf="b-3-0"
               type="submit"
               disabled={locked}
@@ -262,6 +276,7 @@ export default function Screen() {
             style={{ borderTop: hairline }}
           >
             <button
+              data-testid="create-an-account-link"
               data-wf="b-4-0"
               type="button"
               onClick={() => navigate("register")}
@@ -272,6 +287,7 @@ export default function Screen() {
             </button>
             <div className="sm:text-right">
               <button
+                data-testid="forgot-your-password-link"
                 data-wf="b-4-1"
                 type="button"
                 aria-expanded={resetOpen}

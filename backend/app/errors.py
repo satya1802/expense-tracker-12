@@ -1,0 +1,27 @@
+"""Error codes the API returns, one per error an endpoint can produce.
+
+Each is a status code and a short, generic message. Routes declare them in their
+`responses=` so the OpenAPI document (and the client generated from it) show every
+error an endpoint can return, not just its 200.
+"""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class ErrorCode:
+    status_code: int
+    message: str
+
+    def response(self) -> dict[str, str]:
+        """What to put under this status in a route's `responses=`."""
+        return {"description": self.message}
+
+
+# AC-005 / NFR-004: a wrong email and a wrong password look identical to the caller, so
+# the message names neither.
+INVALID_CREDENTIALS = ErrorCode(401, "The email or password is incorrect.")
+
+# AC-006 / AC-007: no session, a revoked one, or one past the idle lifetime all read the
+# same way to a protected route: sign in again.
+NOT_AUTHENTICATED = ErrorCode(401, "Sign in first, or your session has expired.")

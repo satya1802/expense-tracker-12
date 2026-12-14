@@ -30,3 +30,9 @@ class UserRead(ApiModel):
     id: str
     email: str
     role: str
+
+
+class LogoutResponse(ApiModel):
+    """What POST /auth/logout returns: confirmation that the session is gone."""
+
+    detail: str = "Signed out."

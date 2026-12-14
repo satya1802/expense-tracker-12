@@ -1,15 +1,18 @@
-"""Sign-in: an email and a password in, a bearer token out.
+"""Sign-in: an email and a password in, an opaque session token out.
 
-Part of the scaffold's test kit, so the seed script, the signed-in test client and the
-smoke check have a real login from the first commit. The frontend and the API are on
-different origins once deployed, so the token travels in the response body and comes back
-as `Authorization: Bearer <token>`, never as a cookie.
+US-002 trades the scaffold's stateless JWT for a server-side session (NFR-003): the
+token returned to the caller is a random string with nothing encoded in it, and the
+database is the only place that says whether it is still good. That is what lets
+sign-out (AC-006) and idle expiry (AC-007) actually end a session instead of waiting
+for a JWT to expire on its own.
 
-JWT_SECRET_KEY signs the tokens. Without it (local runs, tests) a random key is made per
-process, so tokens stop working on restart: fine anywhere except a deployed app, where the
-platform always sets it.
+JWT_SECRET_KEY is gone: nothing here encodes or decodes a token any more. SESSION_IDLE_
+MINUTES controls how long a session survives without use before the next protected call
+finds it expired; the platform sets it on every deployed app, and a sane default keeps
+local runs and tests working without it.
 """
 
+import hashlib
 import os
 import secrets
 from datetime import UTC, datetime, timedelta
@@ -17,22 +20,25 @@ from typing import Annotated, Any
 from uuid import uuid4
 
 import bcrypt
-import jwt
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api_model import ApiModel
 from app.database import get_db
+from app.errors import INVALID_CREDENTIALS, NOT_AUTHENTICATED
+from app.models import Session as SessionRecord
 from app.models import User
 
 ADMIN_ROLE = "admin"
 USER_ROLE = "user"
-TOKEN_LIFETIME = timedelta(hours=12)
 
-_ALGORITHM = "HS256"
-_SECRET = os.getenv("JWT_SECRET_KEY") or secrets.token_urlsafe(32)
+# AC-007 / NFR-003: how long a session survives without a protected call before it is
+# treated as expired. The platform sets SESSION_IDLE_MINUTES on every deployed app; a
+# 30 minute default keeps a fresh clone and the test suite working without it.
+IDLE_SESSION_LIFETIME = timedelta(minutes=int(os.getenv("SESSION_IDLE_MINUTES", "30")))
+
 _bearer = HTTPBearer(auto_error=False)
 # The users table may come from the approved data model, so its key is read, not assumed:
 # an integer key is made by the database, a text key here.
@@ -90,49 +96,109 @@ def ensure_user(session: Session, *, email: str, password: str, role: str) -> bo
     return True
 
 
-def issue_token(user: User) -> str:
+def _hash_token(token: str) -> str:
+    """The database only ever sees this digest, never the token itself."""
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _aware(value: datetime) -> datetime:
+    """SQLite loses the timezone a DateTime(timezone=True) column was given; PostgreSQL
+    keeps it. Either way, compare in UTC.
+    """
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+
+
+def create_session(session: Session, user: User) -> str:
+    """Start a new session for `user` and return its opaque token."""
+    token = secrets.token_urlsafe(32)
     now = datetime.now(UTC)
-    claims = {
-        "sub": str(getattr(user, _KEY)),
-        "role": user.role,
-        "iat": now,
-        "exp": now + TOKEN_LIFETIME,
-    }
-    return jwt.encode(claims, _SECRET, algorithm=_ALGORITHM)
+    session.add(
+        SessionRecord(
+            id=str(uuid4()),
+            user_id=getattr(user, _KEY),
+            token_hash=_hash_token(token),
+            created_at=now,
+            last_seen_at=now,
+        )
+    )
+    session.flush()
+    return token
+
+
+def find_active_session(session: Session, token: str) -> SessionRecord | None:
+    """The session `token` names, when it exists, is not revoked and is not idle-expired.
+
+    A call here is a "protected action" (AC-007), so a session found still good has its
+    `last_seen_at` moved forward: the idle clock resets on use, exactly like most session
+    lifetimes, so sign-out and the next idle window both measure from the last real call.
+    """
+    record = session.scalars(
+        select(SessionRecord).where(SessionRecord.token_hash == _hash_token(token))
+    ).first()
+    if record is None or record.revoked_at is not None:
+        return None
+    now = datetime.now(UTC)
+    if now - _aware(record.last_seen_at) > IDLE_SESSION_LIFETIME:
+        return None
+    record.last_seen_at = now
+    session.flush()
+    return record
+
+
+def revoke_session(session: Session, record: SessionRecord) -> None:
+    """End a session (AC-006): it stops granting access from this point on."""
+    record.revoked_at = datetime.now(UTC)
+    session.flush()
 
 
 def _refused() -> HTTPException:
     return HTTPException(
-        status.HTTP_401_UNAUTHORIZED,
-        "Sign in first.",
+        NOT_AUTHENTICATED.status_code,
+        NOT_AUTHENTICATED.message,
         headers={"WWW-Authenticate": "Bearer"},
     )
 
 
-def current_user(
+def current_session(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+    session: Annotated[Session, Depends(get_db)],
+) -> SessionRecord:
+    """The caller's active session row. Raises when there is none, it was revoked, or it
+    has gone idle past `IDLE_SESSION_LIFETIME` (AC-006, AC-007).
+    """
+    if credentials is None:
+        raise _refused()
+    record = find_active_session(session, credentials.credentials)
+    if record is None:
+        raise _refused()
+    session.commit()
+    return record
+
+
+def current_user(
+    record: Annotated[SessionRecord, Depends(current_session)],
     session: Annotated[Session, Depends(get_db)],
 ) -> User:
     """The signed-in user. Add `Depends(current_user)` to any route that needs one."""
-    if credentials is None:
-        raise _refused()
-    try:
-        claims = jwt.decode(credentials.credentials, _SECRET, algorithms=[_ALGORITHM])
-        key = _KEY_COLUMN.type.python_type(claims["sub"])
-    except (jwt.PyJWTError, KeyError, TypeError, ValueError):
-        raise _refused() from None
-    user = session.get(User, key)
+    user = session.get(User, record.user_id)
     if user is None:
         raise _refused()
     return user
 
 
-@router.post("/login")
+@router.post(
+    "/login",
+    responses={INVALID_CREDENTIALS.status_code: INVALID_CREDENTIALS.response()},
+)
 def login(body: LoginRequest, session: Annotated[Session, Depends(get_db)]) -> LoginResponse:
     user = find_user(session, body.email.strip())
     if user is None or not verify_password(body.password, user.password_hash or ""):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password.")
-    return LoginResponse(token=issue_token(user))
+        # AC-005 / NFR-004: identical whether the email is unknown or the password is
+        # wrong, so neither is revealed.
+        raise HTTPException(INVALID_CREDENTIALS.status_code, INVALID_CREDENTIALS.message)
+    token = create_session(session, user)
+    session.commit()
+    return LoginResponse(token=token)
 
 
 @router.get("/me")
