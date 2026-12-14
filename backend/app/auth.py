@@ -12,10 +12,10 @@ finds it expired; the platform sets it on every deployed app, and a sane default
 local runs and tests working without it.
 """
 
+import datetime as dt
 import hashlib
 import os
 import secrets
-from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 from uuid import uuid4
 
@@ -41,7 +41,7 @@ DEFAULT_CATEGORY_NAMES = ("Food", "Transport", "Housing", "Entertainment")
 # AC-007 / NFR-003: how long a session survives without a protected call before it is
 # treated as expired. The platform sets SESSION_IDLE_MINUTES on every deployed app; a
 # 30 minute default keeps a fresh clone and the test suite working without it.
-IDLE_SESSION_LIFETIME = timedelta(minutes=int(os.getenv("SESSION_IDLE_MINUTES", "30")))
+IDLE_SESSION_LIFETIME = dt.timedelta(minutes=int(os.getenv("SESSION_IDLE_MINUTES", "30")))
 
 _bearer = HTTPBearer(auto_error=False)
 # The users table may come from the approved data model, so its key is read, not assumed:
@@ -117,17 +117,17 @@ def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def _aware(value: datetime) -> datetime:
+def _aware(value: dt.datetime) -> dt.datetime:
     """SQLite loses the timezone a DateTime(timezone=True) column was given; PostgreSQL
     keeps it. Either way, compare in UTC.
     """
-    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+    return value if value.tzinfo is not None else value.replace(tzinfo=dt.UTC)
 
 
 def create_session(session: Session, user: User) -> str:
     """Start a new session for `user` and return its opaque token."""
     token = secrets.token_urlsafe(32)
-    now = datetime.now(UTC)
+    now = dt.datetime.now(dt.UTC)
     session.add(
         SessionRecord(
             id=str(uuid4()),
@@ -153,7 +153,7 @@ def find_active_session(session: Session, token: str) -> SessionRecord | None:
     ).first()
     if record is None or record.revoked_at is not None:
         return None
-    now = datetime.now(UTC)
+    now = dt.datetime.now(dt.UTC)
     if now - _aware(record.last_seen_at) > IDLE_SESSION_LIFETIME:
         return None
     record.last_seen_at = now
@@ -163,7 +163,7 @@ def find_active_session(session: Session, token: str) -> SessionRecord | None:
 
 def revoke_session(session: Session, record: SessionRecord) -> None:
     """End a session (AC-006): it stops granting access from this point on."""
-    record.revoked_at = datetime.now(UTC)
+    record.revoked_at = dt.datetime.now(dt.UTC)
     session.flush()
 
 
