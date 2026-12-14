@@ -72,7 +72,48 @@ export interface paths {
          */
         get: operations["list_categories_categories_get"];
         put?: never;
+        /** Create Category */
+        post: operations["create_category_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/categories/{category_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename Category */
+        patch: operations["rename_category_categories__category_id__patch"];
+        trace?: never;
+    };
+    "/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Expenses
+         * @description The signed-in user's own expenses (AC-018), or an empty list when there are
+         *     none (AC-019), filtered by the optional inclusive start_date, end_date and
+         *     category_id, with the summed total.
+         */
+        get: operations["list_expenses_expenses_get"];
+        put?: never;
+        /** Create Expense */
+        post: operations["create_expense_expenses_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -104,6 +145,18 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * CategoryCreate
+         * @description What POST /categories accepts (AC-033).
+         *
+         *     `name` is typed as optional so a missing or blank value reaches the handler
+         *     instead of failing FastAPI's own validation: the handler reports it as the
+         *     same blank-name validation error as an empty string (AC-035).
+         */
+        CategoryCreate: {
+            /** Name */
+            name?: string | null;
+        };
+        /**
          * CategoryRead
          * @description A category as returned to the signed-in user who owns it (AC-031, AC-032).
          */
@@ -113,6 +166,17 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * CategoryUpdate
+         * @description What PATCH /categories/{id} accepts (AC-034): the category's new name.
+         *
+         *     Typed as optional for the same reason as `CategoryCreate.name`: a missing or
+         *     blank value is reported as the blank-name validation error (AC-035).
+         */
+        CategoryUpdate: {
+            /** Name */
+            name?: string | null;
+        };
         /** CurrentUser */
         CurrentUser: {
             /** Id */
@@ -121,6 +185,66 @@ export interface components {
             email: string;
             /** Role */
             role: string;
+        };
+        /**
+         * ExpenseCreate
+         * @description What POST /expenses accepts.
+         *
+         *     Amount, date and category are required (AC-013, AC-015); note is optional
+         *     (AC-014); currency is optional and, when left out, the expense is recorded in
+         *     the signed-in user's configured default currency with no conversion (AC-017).
+         *
+         *     Each required field is typed as optional here so a missing one reaches the
+         *     handler as `None` instead of failing FastAPI's own validation: the handler
+         *     checks it against the acceptance criteria and reports which field is missing
+         *     (AC-015) or why the amount is invalid (AC-016), rather than a generic 422.
+         */
+        ExpenseCreate: {
+            /** Amount */
+            amount?: number | null;
+            /** Date */
+            date?: string | null;
+            /** Categoryid */
+            categoryId?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Currency */
+            currency?: string | null;
+        };
+        /**
+         * ExpenseListResponse
+         * @description What GET /expenses returns: the signed-in user's own expenses (AC-018),
+         *     possibly none (AC-019), filtered by the optional query params, with the
+         *     summed total of the amounts shown (0 when the list is empty).
+         */
+        ExpenseListResponse: {
+            /** Expenses */
+            expenses: components["schemas"]["ExpenseRead"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * ExpenseRead
+         * @description An expense as saved and returned to its owner (AC-013, AC-014, AC-017).
+         */
+        ExpenseRead: {
+            /** Id */
+            id: string;
+            /** Amount */
+            amount: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Categoryid */
+            categoryId: string;
+            /** Categoryname */
+            categoryName: string;
+            /** Note */
+            note?: string | null;
+            /** Currency */
+            currency: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -279,6 +403,196 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    create_category_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRead"];
+                };
+            };
+            /** @description The category name cannot be blank and must not duplicate an existing category. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sign in first, or your session has expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_category_categories__category_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRead"];
+                };
+            };
+            /** @description The category name cannot be blank and must not duplicate an existing category. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sign in first, or your session has expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Category not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_expenses_expenses_get: {
+        parameters: {
+            query?: {
+                startDate?: string | null;
+                endDate?: string | null;
+                categoryId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseListResponse"];
+                };
+            };
+            /** @description Sign in first, or your session has expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_expense_expenses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseRead"];
+                };
+            };
+            /** @description The expense could not be saved: check the amount, date, and category. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sign in first, or your session has expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

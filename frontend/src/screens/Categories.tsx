@@ -76,7 +76,7 @@ export default function Screen() {
   const clash = (value, skipId) =>
     cats.some((c) => c.id !== skipId && c.name.trim().toLowerCase() === value.trim().toLowerCase());
 
-  function handleAdd(e) {
+  async function handleAdd(e) {
     e.preventDefault();
     const value = name.trim();
     if (!value) {
@@ -87,15 +87,19 @@ export default function Screen() {
       setAddErr("You already have a category with that name");
       return;
     }
-    const row = { id: "cat_" + Math.floor(Math.random() * 9000 + 1000), name: value };
-    setCats((prev) => [...prev, row]);
-    setFlashId(row.id);
+    const { data, error } = await api.POST("/categories", { body: { name: value } });
+    if (error || !data) {
+      setAddErr("You already have a category with that name");
+      return;
+    }
+    setCats((prev) => [...prev, data]);
+    setFlashId(data.id);
     setAddErr("");
     setName("");
     setNotice("Category saved");
   }
 
-  function handleRename(e) {
+  async function handleRename(e) {
     e.preventDefault();
     const value = rName.trim();
     if (!value) {
@@ -106,7 +110,15 @@ export default function Screen() {
       setRErr("You already have a category with that name");
       return;
     }
-    setCats((prev) => prev.map((c) => (c.id === target.id ? { ...c, name: value } : c)));
+    const { data, error } = await api.PATCH("/categories/{category_id}", {
+      params: { path: { category_id: target.id } },
+      body: { name: value },
+    });
+    if (error || !data) {
+      setRErr("You already have a category with that name");
+      return;
+    }
+    setCats((prev) => prev.map((c) => (c.id === target.id ? data : c)));
     setFlashId(target.id);
     setNotice("Category saved");
     closeRename();

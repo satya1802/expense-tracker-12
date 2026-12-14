@@ -6,6 +6,7 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import { api } from "@/api/client";
 
 const { Button, Input, Textarea, Label, Select, Table, THead, TBody, TR, TH, TD, Empty } = UI;
 
@@ -20,65 +21,6 @@ const CATEGORIES = [
   { id: "cat_housing", name: "Housing" },
   { id: "cat_entertainment", name: "Entertainment" },
   { id: "cat_health", name: "Health" },
-];
-
-const SEED = [
-  {
-    id: "exp_8821",
-    category_id: "cat_food",
-    amount: 16.4,
-    expense_date: "2026-12-14",
-    note: "Lunch at Tartine, met Rhea",
-  },
-  {
-    id: "exp_8814",
-    category_id: "cat_transport",
-    amount: 40,
-    expense_date: "2026-12-12",
-    note: "Clipper card top-up",
-  },
-  {
-    id: "exp_8809",
-    category_id: "cat_housing",
-    amount: 28.75,
-    expense_date: "2026-12-10",
-    note: "Renters insurance, December",
-  },
-  {
-    id: "exp_8803",
-    category_id: "cat_entertainment",
-    amount: 34,
-    expense_date: "2026-12-08",
-    note: "Two tickets, Alamo Drafthouse",
-  },
-  {
-    id: "exp_8797",
-    category_id: "cat_food",
-    amount: 112.65,
-    expense_date: "2026-12-05",
-    note: "Weekly groceries, Berkeley Bowl",
-  },
-  {
-    id: "exp_8790",
-    category_id: "cat_health",
-    amount: 65,
-    expense_date: "2026-12-02",
-    note: "Dentist copay",
-  },
-  {
-    id: "exp_8781",
-    category_id: "cat_housing",
-    amount: 875,
-    expense_date: "2026-11-28",
-    note: "December rent, my share",
-  },
-  {
-    id: "exp_8774",
-    category_id: "cat_transport",
-    amount: 76.7,
-    expense_date: "2026-11-24",
-    note: "",
-  },
 ];
 
 const FILTER_DEFAULT = { start: "2026-11-01", end: "2026-12-14", category: "all" };
@@ -104,6 +46,9 @@ function catName(id) {
   const c = CATEGORIES.find((x) => x.id === id);
   return c ? c.name : "Uncategorised";
 }
+function displayCatName(e) {
+  return e.category_name || catName(e.category_id);
+}
 
 export default function Screen() {
   const navigate = useNavigate();
@@ -114,11 +59,12 @@ export default function Screen() {
   const focus = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
   const label = "block text-[11px] font-semibold uppercase tracking-[0.16em]";
 
-  const [expenses, setExpenses] = React.useState(SEED);
+  const [expenses, setExpenses] = React.useState([]);
+  const [total, setTotal] = React.useState(0);
   const [draft, setDraft] = React.useState(FILTER_DEFAULT);
-  const [filters, setFilters] = React.useState(FILTER_DEFAULT);
+  const [filters, setFilters] = React.useState(FILTER_NONE);
   const [rangeError, setRangeError] = React.useState("");
-  const [listState, setListState] = React.useState("ready");
+  const [listState, setListState] = React.useState("loading");
   const [rowConfirm, setRowConfirm] = React.useState(null);
   const [flash, setFlash] = React.useState(null);
   const [newId, setNewId] = React.useState(null);
@@ -126,23 +72,53 @@ export default function Screen() {
   const [values, setValues] = React.useState(BLANK);
   const [errors, setErrors] = React.useState({});
   const [modalConfirm, setModalConfirm] = React.useState(false);
+  const [saving, setSaving] = React.useState(false);
 
-  const timer = React.useRef(null);
   const firstField = React.useRef(null);
   const panelRef = React.useRef(null);
 
-  React.useEffect(() => () => clearTimeout(timer.current), []);
+  const fetchList = React.useCallback(async (f) => {
+    setListState("loading");
+    try {
+      const { data, error } = await api.GET("/expenses", {
+        params: {
+          query: {
+            startDate: f.start || undefined,
+            endDate: f.end || undefined,
+            categoryId: f.category !== "all" ? f.category : undefined,
+          },
+        },
+      });
+      if (error || !data) {
+        setListState("error");
+        return;
+      }
+      setExpenses(
+        data.expenses.map((e) => ({
+          id: e.id,
+          category_id: e.category_id,
+          category_name: e.category_name,
+          amount: e.amount,
+          expense_date: e.date,
+          note: e.note || "",
+        })),
+      );
+      setTotal(data.total);
+      setListState("ready");
+    } catch {
+      setListState("error");
+    }
+  }, []);
+
+  React.useEffect(() => {
+    fetchList(FILTER_NONE);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   React.useEffect(() => {
     if (modal && firstField.current) firstField.current.focus();
   }, [modal]);
 
-  const visible = expenses.filter((e) => {
-    if (filters.start && e.expense_date < filters.start) return false;
-    if (filters.end && e.expense_date > filters.end) return false;
-    if (filters.category !== "all" && e.category_id !== filters.category) return false;
-    return true;
-  });
-  const total = visible.reduce((s, e) => s + e.amount, 0);
+  const visible = expenses;
   const filtersOn = filters.start !== "" || filters.end !== "" || filters.category !== "all";
   const rangeLabel =
     filters.start || filters.end
@@ -159,19 +135,14 @@ export default function Screen() {
       return;
     }
     setRangeError("");
-    setListState("loading");
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      setFilters(draft);
-      setListState("ready");
-    }, 420);
+    setFilters(draft);
+    fetchList(draft);
   }
   function clearFilters() {
-    clearTimeout(timer.current);
     setRangeError("");
     setDraft(FILTER_NONE);
     setFilters(FILTER_NONE);
-    setListState("ready");
+    fetchList(FILTER_NONE);
   }
   function openAdd() {
     setValues(BLANK);
@@ -194,44 +165,59 @@ export default function Screen() {
     setModal(null);
     setModalConfirm(false);
   }
-  function save(ev) {
+  async function save(ev) {
     ev.preventDefault();
     const next = {};
     const amt = values.amount.trim();
-    if (!amt) next.amount = "Enter an amount, for example 24.50.";
+    if (!amt) next.amount = "Amount is required";
     else if (!/^\d+(\.\d{1,2})?$/.test(amt) || Number(amt) <= 0)
-      next.amount = "Use a positive number with up to two decimals, like 24.50.";
-    if (!values.expense_date) next.expense_date = "Pick the date you spent this.";
-    if (!values.category_id) next.category_id = "Choose a category.";
+      next.amount = "Enter a valid amount";
+    if (!values.expense_date) next.expense_date = "Date is required";
+    if (!values.category_id) next.category_id = "Category is required";
     setErrors(next);
     if (Object.keys(next).length) return;
     const note = values.note.trim();
     if (modal.mode === "add") {
-      const id = "exp_" + Math.floor(Math.random() * 9000 + 1000);
-      setExpenses((prev) =>
-        [
-          {
-            id,
-            category_id: values.category_id,
+      setSaving(true);
+      try {
+        const { data, error } = await api.POST("/expenses", {
+          body: {
             amount: Number(amt),
-            expense_date: values.expense_date,
-            note,
+            date: values.expense_date,
+            category_id: values.category_id,
+            note: note || undefined,
           },
-          ...prev,
-        ].sort((a, b) => (a.expense_date < b.expense_date ? 1 : -1)),
-      );
-      setNewId(id);
-      setFlash({
-        tone: "ok",
-        text:
-          CURRENCY +
-          " " +
-          fmtMoney(Number(amt)) +
-          " added under " +
-          catName(values.category_id) +
-          ".",
-      });
+        });
+        if (error || !data) {
+          setErrors({ amount: "Enter a valid amount" });
+          setSaving(false);
+          return;
+        }
+        const id = data.id;
+        setExpenses((prev) =>
+          [
+            {
+              id,
+              category_id: data.category_id,
+              category_name: data.category_name,
+              amount: data.amount,
+              expense_date: data.date,
+              note: data.note || "",
+            },
+            ...prev,
+          ].sort((a, b) => (a.expense_date < b.expense_date ? 1 : -1)),
+        );
+        setTotal((t) => t + data.amount);
+        setNewId(id);
+        setFlash({ tone: "ok", text: "Expense saved" });
+      } catch {
+        setErrors({ amount: "Enter a valid amount" });
+        setSaving(false);
+        return;
+      }
+      setSaving(false);
     } else {
+      const previous = expenses.find((e) => e.id === modal.id);
       setExpenses((prev) =>
         prev.map((e) =>
           e.id === modal.id
@@ -245,35 +231,19 @@ export default function Screen() {
             : e,
         ),
       );
+      if (previous) setTotal((t) => t - previous.amount + Number(amt));
       setNewId(modal.id);
-      setFlash({
-        tone: "ok",
-        text:
-          "Expense updated. The total now reads " +
-          CURRENCY +
-          " " +
-          fmtMoney(total) +
-          " or less, depending on your filters.",
-      });
+      setFlash({ tone: "ok", text: "Expense saved" });
     }
     closeModal();
   }
   function remove(id) {
-    const gone = expenses.find((e) => e.id === id);
+    const removed = expenses.find((e) => e.id === id);
     setExpenses((prev) => prev.filter((e) => e.id !== id));
+    if (removed) setTotal((t) => t - removed.amount);
     setRowConfirm(null);
     closeModal();
-    setFlash({
-      tone: "ok",
-      text:
-        "Deleted " +
-        CURRENCY +
-        " " +
-        fmtMoney(gone.amount) +
-        " from " +
-        fmtDate(gone.expense_date) +
-        ".",
-    });
+    setFlash({ tone: "ok", text: "Expense deleted" });
   }
   function trapTab(ev) {
     if (ev.key === "Escape") {
@@ -525,7 +495,7 @@ export default function Screen() {
               nothing was lost.
             </p>
             <Button
-              onClick={() => setListState("ready")}
+              onClick={() => fetchList(filters)}
               className={"mt-4 min-h-[44px] border-2 px-4 text-sm font-semibold " + focus}
               style={{
                 backgroundColor: ink,
@@ -621,7 +591,7 @@ export default function Screen() {
                     }}
                   >
                     <TD className="whitespace-nowrap px-4 py-3">{fmtDate(e.expense_date)}</TD>
-                    <TD className="whitespace-nowrap px-4 py-3">{catName(e.category_id)}</TD>
+                    <TD className="whitespace-nowrap px-4 py-3">{displayCatName(e)}</TD>
                     <TD className="px-4 py-3">
                       {e.note ? e.note : <span style={{ color: neutral }}>No note</span>}
                     </TD>
@@ -632,7 +602,7 @@ export default function Screen() {
                       {rowConfirm === e.id ? (
                         <span className="inline-flex items-center gap-2">
                           <span className="text-[13px]" style={{ color: accent }}>
-                            Delete this one?
+                            Delete this expense? This cannot be undone.
                           </span>
                           <button
                             type="button"
@@ -671,7 +641,7 @@ export default function Screen() {
                           >
                             <Edit size={14} aria-hidden="true" /> Edit
                             <span className="sr-only">
-                              {" " + fmtDate(e.expense_date) + ", " + catName(e.category_id)}
+                              {" " + fmtDate(e.expense_date) + ", " + displayCatName(e)}
                             </span>
                           </button>
                           <button
@@ -685,7 +655,7 @@ export default function Screen() {
                           >
                             <Trash size={14} aria-hidden="true" /> Delete
                             <span className="sr-only">
-                              {" " + fmtDate(e.expense_date) + ", " + catName(e.category_id)}
+                              {" " + fmtDate(e.expense_date) + ", " + displayCatName(e)}
                             </span>
                           </button>
                         </span>
@@ -701,10 +671,10 @@ export default function Screen() {
 
       {listState === "ready" && visible.length === 0 ? (
         <section data-wf="b-4-0" className="mt-3 border-2 p-8" style={{ borderColor: ink }}>
-          {expenses.length === 0 ? (
+          {!filtersOn ? (
             <div data-testid="no-expenses-yet-add-your-first-exp-empty">
               <Empty
-                title="No expenses yet"
+                title="No expenses yet — add your first expense"
                 description="Log what you spent, from a flat white to the rent. The first entry takes about ten seconds."
                 action={
                   <Button
@@ -725,7 +695,7 @@ export default function Screen() {
             </div>
           ) : (
             <Empty
-              title="Nothing in this range"
+              title="No expenses match your filters"
               description={
                 "No expenses from " +
                 rangeLabel +
@@ -888,8 +858,7 @@ export default function Screen() {
               {modalConfirm ? (
                 <div className="wf-row border-2 p-3" style={{ borderColor: accent }}>
                   <p className="text-[14px]" style={{ color: accent }}>
-                    Delete this expense for good? The running total drops by {CURRENCY}{" "}
-                    {fmtMoney(Number(values.amount) || 0)}.
+                    Delete this expense? This cannot be undone.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button
@@ -925,7 +894,11 @@ export default function Screen() {
                   data-wf="b-6-0"
                   data-testid="save-expense-btn"
                   type="submit"
-                  className={"min-h-[44px] w-full border-2 px-4 text-sm font-semibold " + focus}
+                  disabled={saving}
+                  className={
+                    "min-h-[44px] w-full border-2 px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60 " +
+                    focus
+                  }
                   style={{
                     backgroundColor: ink,
                     color: "#ffffff",
@@ -938,6 +911,7 @@ export default function Screen() {
                 </Button>
                 <Button
                   data-wf="b-6-1"
+                  data-testid="cancel-btn"
                   type="button"
                   onClick={closeModal}
                   className={"min-h-[44px] w-full border-2 px-4 text-sm " + focus}
