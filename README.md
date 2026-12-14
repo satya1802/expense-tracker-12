@@ -29,3 +29,10 @@ pytest            # on PostgreSQL: see TESTING.md
 ruff check .
 ruff format .
 ```
+
+### Sessions (US-002)
+
+Signing in (`POST /auth/login`) returns an opaque session token; the database, not the
+token, says whether it is still good. `SESSION_IDLE_MINUTES` (see `.env.example`)
+controls how long a session survives without a protected call before it must sign in
+again (AC-007); signing out (`POST /auth/logout`) ends it immediately (AC-006).

@@ -1,5 +1,5 @@
 // @ts-nocheck -- generated from the approved design under its JS runtime contract; not hand-written TypeScript.
-/* eslint-disable @typescript-eslint/no-unused-vars */
+
 import React from "react";
 
 import * as UI from "@/lib/ui";
@@ -7,9 +7,8 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Button, Input, Textarea, Label, Select, Table, THead, TBody, TR, TH, TD, Empty } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 const { Plus, X, Trash, Edit, Filter, AlertCircle, CheckCircle } = Icons;
 
 const CURRENCY = "USD";
@@ -24,14 +23,62 @@ const CATEGORIES = [
 ];
 
 const SEED = [
-  { id: "exp_8821", category_id: "cat_food", amount: 16.4, expense_date: "2026-12-14", note: "Lunch at Tartine, met Rhea" },
-  { id: "exp_8814", category_id: "cat_transport", amount: 40, expense_date: "2026-12-12", note: "Clipper card top-up" },
-  { id: "exp_8809", category_id: "cat_housing", amount: 28.75, expense_date: "2026-12-10", note: "Renters insurance, December" },
-  { id: "exp_8803", category_id: "cat_entertainment", amount: 34, expense_date: "2026-12-08", note: "Two tickets, Alamo Drafthouse" },
-  { id: "exp_8797", category_id: "cat_food", amount: 112.65, expense_date: "2026-12-05", note: "Weekly groceries, Berkeley Bowl" },
-  { id: "exp_8790", category_id: "cat_health", amount: 65, expense_date: "2026-12-02", note: "Dentist copay" },
-  { id: "exp_8781", category_id: "cat_housing", amount: 875, expense_date: "2026-11-28", note: "December rent, my share" },
-  { id: "exp_8774", category_id: "cat_transport", amount: 76.7, expense_date: "2026-11-24", note: "" },
+  {
+    id: "exp_8821",
+    category_id: "cat_food",
+    amount: 16.4,
+    expense_date: "2026-12-14",
+    note: "Lunch at Tartine, met Rhea",
+  },
+  {
+    id: "exp_8814",
+    category_id: "cat_transport",
+    amount: 40,
+    expense_date: "2026-12-12",
+    note: "Clipper card top-up",
+  },
+  {
+    id: "exp_8809",
+    category_id: "cat_housing",
+    amount: 28.75,
+    expense_date: "2026-12-10",
+    note: "Renters insurance, December",
+  },
+  {
+    id: "exp_8803",
+    category_id: "cat_entertainment",
+    amount: 34,
+    expense_date: "2026-12-08",
+    note: "Two tickets, Alamo Drafthouse",
+  },
+  {
+    id: "exp_8797",
+    category_id: "cat_food",
+    amount: 112.65,
+    expense_date: "2026-12-05",
+    note: "Weekly groceries, Berkeley Bowl",
+  },
+  {
+    id: "exp_8790",
+    category_id: "cat_health",
+    amount: 65,
+    expense_date: "2026-12-02",
+    note: "Dentist copay",
+  },
+  {
+    id: "exp_8781",
+    category_id: "cat_housing",
+    amount: 875,
+    expense_date: "2026-11-28",
+    note: "December rent, my share",
+  },
+  {
+    id: "exp_8774",
+    category_id: "cat_transport",
+    amount: 76.7,
+    expense_date: "2026-11-24",
+    note: "",
+  },
 ];
 
 const FILTER_DEFAULT = { start: "2026-11-01", end: "2026-12-14", category: "all" };
@@ -99,7 +146,9 @@ export default function Screen() {
   const filtersOn = filters.start !== "" || filters.end !== "" || filters.category !== "all";
   const rangeLabel =
     filters.start || filters.end
-      ? (filters.start ? fmtDate(filters.start) : "the start") + " to " + (filters.end ? fmtDate(filters.end) : "today")
+      ? (filters.start ? fmtDate(filters.start) : "the start") +
+        " to " +
+        (filters.end ? fmtDate(filters.end) : "today")
       : "All dates";
   const catLabel = filters.category === "all" ? "all categories" : catName(filters.category);
 
@@ -131,7 +180,12 @@ export default function Screen() {
     setModal({ mode: "add", id: null });
   }
   function openEdit(e) {
-    setValues({ amount: e.amount.toFixed(2), expense_date: e.expense_date, category_id: e.category_id, note: e.note });
+    setValues({
+      amount: e.amount.toFixed(2),
+      expense_date: e.expense_date,
+      category_id: e.category_id,
+      note: e.note,
+    });
     setErrors({});
     setModalConfirm(false);
     setModal({ mode: "edit", id: e.id });
@@ -155,20 +209,52 @@ export default function Screen() {
     if (modal.mode === "add") {
       const id = "exp_" + Math.floor(Math.random() * 9000 + 1000);
       setExpenses((prev) =>
-        [{ id, category_id: values.category_id, amount: Number(amt), expense_date: values.expense_date, note }, ...prev].sort(
-          (a, b) => (a.expense_date < b.expense_date ? 1 : -1)
-        )
+        [
+          {
+            id,
+            category_id: values.category_id,
+            amount: Number(amt),
+            expense_date: values.expense_date,
+            note,
+          },
+          ...prev,
+        ].sort((a, b) => (a.expense_date < b.expense_date ? 1 : -1)),
       );
       setNewId(id);
-      setFlash({ tone: "ok", text: CURRENCY + " " + fmtMoney(Number(amt)) + " added under " + catName(values.category_id) + "." });
+      setFlash({
+        tone: "ok",
+        text:
+          CURRENCY +
+          " " +
+          fmtMoney(Number(amt)) +
+          " added under " +
+          catName(values.category_id) +
+          ".",
+      });
     } else {
       setExpenses((prev) =>
         prev.map((e) =>
-          e.id === modal.id ? { ...e, amount: Number(amt), expense_date: values.expense_date, category_id: values.category_id, note } : e
-        )
+          e.id === modal.id
+            ? {
+                ...e,
+                amount: Number(amt),
+                expense_date: values.expense_date,
+                category_id: values.category_id,
+                note,
+              }
+            : e,
+        ),
       );
       setNewId(modal.id);
-      setFlash({ tone: "ok", text: "Expense updated. The total now reads " + CURRENCY + " " + fmtMoney(total) + " or less, depending on your filters." });
+      setFlash({
+        tone: "ok",
+        text:
+          "Expense updated. The total now reads " +
+          CURRENCY +
+          " " +
+          fmtMoney(total) +
+          " or less, depending on your filters.",
+      });
     }
     closeModal();
   }
@@ -177,7 +263,17 @@ export default function Screen() {
     setExpenses((prev) => prev.filter((e) => e.id !== id));
     setRowConfirm(null);
     closeModal();
-    setFlash({ tone: "ok", text: "Deleted " + CURRENCY + " " + fmtMoney(gone.amount) + " from " + fmtDate(gone.expense_date) + "." });
+    setFlash({
+      tone: "ok",
+      text:
+        "Deleted " +
+        CURRENCY +
+        " " +
+        fmtMoney(gone.amount) +
+        " from " +
+        fmtDate(gone.expense_date) +
+        ".",
+    });
   }
   function trapTab(ev) {
     if (ev.key === "Escape") {
@@ -208,15 +304,27 @@ export default function Screen() {
     ) : null;
 
   const inputBase = "w-full border-2 bg-white px-3 py-2 text-[15px] " + focus;
-  const catOptions = [{ value: "", label: "Select a category" }].concat(CATEGORIES.map((c) => ({ value: c.id, label: c.name })));
+  const catOptions = [{ value: "", label: "Select a category" }].concat(
+    CATEGORIES.map((c) => ({ value: c.id, label: c.name })),
+  );
 
   return (
-    <div className="mx-auto max-w-[1080px] p-5 md:p-8" style={{ fontFamily: brand.fontBody, color: ink, backgroundColor: brand.backgroundColor }}>
+    <div
+      className="mx-auto max-w-[1080px] p-5 md:p-8"
+      style={{ fontFamily: brand.fontBody, color: ink, backgroundColor: brand.backgroundColor }}
+    >
       <style>{CSS}</style>
 
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b-2 pb-5" style={{ borderColor: ink }}>
+      <div
+        className="flex flex-wrap items-end justify-between gap-4 border-b-2 pb-5"
+        style={{ borderColor: ink }}
+      >
         <div data-wf="b-0-0" className="min-w-[220px]">
-          <h1 className="text-[32px] font-bold leading-none tracking-tight" style={{ fontFamily: brand.fontHeading }}>
+          <h1
+            data-testid="expenses-title"
+            className="text-[32px] font-bold leading-none tracking-tight"
+            style={{ fontFamily: brand.fontHeading }}
+          >
             Expenses
           </h1>
           <p className="mt-2 text-sm" style={{ color: neutral }}>
@@ -225,9 +333,16 @@ export default function Screen() {
         </div>
         <Button
           data-wf="b-0-1"
+          data-testid="add-expense-btn"
           onClick={openAdd}
           className={"min-h-[44px] border-2 px-5 text-[15px] font-semibold " + focus}
-          style={{ backgroundColor: ink, color: "#ffffff", borderColor: ink, borderRadius: brand.radius, outlineColor: accent }}
+          style={{
+            backgroundColor: ink,
+            color: "#ffffff",
+            borderColor: ink,
+            borderRadius: brand.radius,
+            outlineColor: accent,
+          }}
         >
           <Plus size={16} aria-hidden="true" /> Add expense
         </Button>
@@ -235,7 +350,10 @@ export default function Screen() {
 
       <div role="status" aria-live="polite" className="mt-4">
         {flash ? (
-          <div className="wf-row flex items-start gap-3 border-2 px-4 py-3 text-sm" style={{ borderColor: ink }}>
+          <div
+            className="wf-row flex items-start gap-3 border-2 px-4 py-3 text-sm"
+            style={{ borderColor: ink }}
+          >
             <span className="flex items-start gap-2">
               <CheckCircle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
               {flash.text}
@@ -244,7 +362,12 @@ export default function Screen() {
         ) : null}
       </div>
 
-      <form data-wf="b-1-0" onSubmit={applyFilters} className="mt-4 border-2 p-4" style={{ borderColor: ink }}>
+      <form
+        data-wf="b-1-0"
+        onSubmit={applyFilters}
+        className="mt-4 border-2 p-4"
+        style={{ borderColor: ink }}
+      >
         <h2 className={label} style={{ color: neutral }}>
           Filter the list
         </h2>
@@ -255,12 +378,18 @@ export default function Screen() {
             </Label>
             <Input
               data-wf="i-1-0-0"
+              data-testid="start-date-01-nov-2026-select"
               id="f-start"
               type="date"
               value={draft.start}
               onChange={(e) => setDraft({ ...draft, start: e.target.value })}
               className={inputBase}
-              style={{ borderColor: ink, borderRadius: brand.radius, outlineColor: accent, fontVariantNumeric: "tabular-nums" }}
+              style={{
+                borderColor: ink,
+                borderRadius: brand.radius,
+                outlineColor: accent,
+                fontVariantNumeric: "tabular-nums",
+              }}
             />
           </div>
           <div>
@@ -269,12 +398,18 @@ export default function Screen() {
             </Label>
             <Input
               data-wf="i-1-0-1"
+              data-testid="end-date-14-dec-2026-select"
               id="f-end"
               type="date"
               value={draft.end}
               onChange={(e) => setDraft({ ...draft, end: e.target.value })}
               className={inputBase}
-              style={{ borderColor: ink, borderRadius: brand.radius, outlineColor: accent, fontVariantNumeric: "tabular-nums" }}
+              style={{
+                borderColor: ink,
+                borderRadius: brand.radius,
+                outlineColor: accent,
+                fontVariantNumeric: "tabular-nums",
+              }}
             />
           </div>
           <div>
@@ -283,28 +418,44 @@ export default function Screen() {
             </Label>
             <Select
               data-wf="i-1-0-2"
+              data-testid="category-all-categories-select"
               id="f-cat"
               value={draft.category}
               onChange={(e) => setDraft({ ...draft, category: e.target.value })}
-              options={[{ value: "all", label: "All categories" }].concat(CATEGORIES.map((c) => ({ value: c.id, label: c.name })))}
+              options={[{ value: "all", label: "All categories" }].concat(
+                CATEGORIES.map((c) => ({ value: c.id, label: c.name })),
+              )}
               className={inputBase}
               style={{ borderColor: ink, borderRadius: brand.radius, outlineColor: accent }}
             />
           </div>
           <Button
             data-wf="i-1-0-3"
+            data-testid="apply-filters-select"
             type="submit"
             className={"min-h-[44px] border-2 px-4 text-sm font-semibold " + focus}
-            style={{ backgroundColor: "#ffffff", color: ink, borderColor: ink, borderRadius: brand.radius, outlineColor: accent }}
+            style={{
+              backgroundColor: "#ffffff",
+              color: ink,
+              borderColor: ink,
+              borderRadius: brand.radius,
+              outlineColor: accent,
+            }}
           >
             <Filter size={14} aria-hidden="true" /> Apply filters
           </Button>
           <Button
             data-wf="i-1-0-4"
+            data-testid="clear-filters-select"
             type="button"
             onClick={clearFilters}
             className={"min-h-[44px] border-2 border-transparent px-4 text-sm underline " + focus}
-            style={{ backgroundColor: "transparent", color: neutral, borderRadius: brand.radius, outlineColor: accent }}
+            style={{
+              backgroundColor: "transparent",
+              color: neutral,
+              borderRadius: brand.radius,
+              outlineColor: accent,
+            }}
           >
             Clear filters
           </Button>
@@ -317,12 +468,20 @@ export default function Screen() {
         ) : null}
       </form>
 
-      <section data-wf="b-2-0" className="mt-4 flex flex-wrap items-end justify-between gap-4 border-2 px-5 py-4" style={{ borderColor: ink }}>
+      <section
+        data-wf="b-2-0"
+        data-testid="total-shown-usd-1-248-50-18-expense-card"
+        className="mt-4 flex flex-wrap items-end justify-between gap-4 border-2 px-5 py-4"
+        style={{ borderColor: ink }}
+      >
         <div>
           <h2 className={label} style={{ color: neutral }}>
             Total shown
           </h2>
-          <p className="mt-2 text-[36px] font-semibold leading-none tracking-tight" style={{ fontVariantNumeric: "tabular-nums" }}>
+          <p
+            className="mt-2 text-[36px] font-semibold leading-none tracking-tight"
+            style={{ fontVariantNumeric: "tabular-nums" }}
+          >
             <span className="mr-2 align-top text-[15px] font-normal" style={{ color: neutral }}>
               {CURRENCY}
             </span>
@@ -337,7 +496,10 @@ export default function Screen() {
             {rangeLabel}, {catLabel}
           </p>
           {filtersOn ? (
-            <p className="mt-2 inline-block border-2 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
+            <p
+              className="mt-2 inline-block border-2 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+              style={{ borderColor: accent, color: accent }}
+            >
               Filters on
             </p>
           ) : null}
@@ -345,33 +507,51 @@ export default function Screen() {
       </section>
 
       <section data-wf="b-3-0" className="mt-6">
-        <h2 className="text-[18px] font-semibold tracking-tight" style={{ fontFamily: brand.fontHeading }}>
+        <h2
+          className="text-[18px] font-semibold tracking-tight"
+          style={{ fontFamily: brand.fontHeading }}
+        >
           Your expenses
         </h2>
 
         {listState === "error" ? (
           <div className="mt-3 border-2 p-6" style={{ borderColor: ink }}>
             <h3 className="flex items-center gap-2 text-[16px] font-semibold">
-              <AlertCircle size={18} aria-hidden="true" style={{ color: accent }} /> We could not load your expenses
+              <AlertCircle size={18} aria-hidden="true" style={{ color: accent }} /> We could not
+              load your expenses
             </h3>
             <p className="mt-2 max-w-[60ch] text-sm" style={{ color: neutral }}>
-              The request timed out before your ledger came back. Your filters are still set, nothing was lost.
+              The request timed out before your ledger came back. Your filters are still set,
+              nothing was lost.
             </p>
             <Button
               onClick={() => setListState("ready")}
               className={"mt-4 min-h-[44px] border-2 px-4 text-sm font-semibold " + focus}
-              style={{ backgroundColor: ink, color: "#ffffff", borderColor: ink, borderRadius: brand.radius, outlineColor: accent }}
+              style={{
+                backgroundColor: ink,
+                color: "#ffffff",
+                borderColor: ink,
+                borderRadius: brand.radius,
+                outlineColor: accent,
+              }}
             >
               Try again
             </Button>
           </div>
         ) : listState === "loading" ? (
           <div className="mt-3 border-2" aria-busy="true" style={{ borderColor: ink }}>
-            <p className="border-b-2 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ borderColor: ink, color: neutral }}>
+            <p
+              className="border-b-2 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]"
+              style={{ borderColor: ink, color: neutral }}
+            >
               Recalculating the total
             </p>
             {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="flex items-center gap-4 px-4 py-3" style={{ borderBottom: "1px solid " + hair }}>
+              <div
+                key={i}
+                className="flex items-center gap-4 px-4 py-3"
+                style={{ borderBottom: "1px solid " + hair }}
+              >
                 <span className="wf-skel h-3 w-24" style={{ backgroundColor: ink }} />
                 <span className="wf-skel h-3 w-20" style={{ backgroundColor: ink }} />
                 <span className="wf-skel h-3 flex-1" style={{ backgroundColor: ink }} />
@@ -381,22 +561,51 @@ export default function Screen() {
           </div>
         ) : visible.length > 0 ? (
           <div className="mt-3 overflow-x-auto border-2" style={{ borderColor: ink }}>
-            <Table className="w-full min-w-[640px] text-left text-[14px]" style={{ fontVariantNumeric: "tabular-nums", borderCollapse: "collapse" }}>
+            <Table
+              data-testid="your-expenses-table"
+              className="w-full min-w-[640px] text-left text-[14px]"
+              style={{ fontVariantNumeric: "tabular-nums", borderCollapse: "collapse" }}
+            >
               <THead>
                 <TR style={{ borderBottom: "2px solid " + ink }}>
-                  <TH data-wf="i-3-0-0" scope="col" className="px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: neutral }}>
+                  <TH
+                    data-wf="i-3-0-0"
+                    scope="col"
+                    className="px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]"
+                    style={{ color: neutral }}
+                  >
                     Date
                   </TH>
-                  <TH data-wf="i-3-0-1" scope="col" className="px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: neutral }}>
+                  <TH
+                    data-wf="i-3-0-1"
+                    scope="col"
+                    className="px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]"
+                    style={{ color: neutral }}
+                  >
                     Category
                   </TH>
-                  <TH data-wf="i-3-0-2" scope="col" className="px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: neutral }}>
+                  <TH
+                    data-wf="i-3-0-2"
+                    scope="col"
+                    className="px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]"
+                    style={{ color: neutral }}
+                  >
                     Note
                   </TH>
-                  <TH data-wf="i-3-0-3" scope="col" className="px-4 py-2 text-right text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: neutral }}>
+                  <TH
+                    data-wf="i-3-0-3"
+                    scope="col"
+                    className="px-4 py-2 text-right text-[11px] font-semibold uppercase tracking-[0.16em]"
+                    style={{ color: neutral }}
+                  >
                     Amount ({CURRENCY})
                   </TH>
-                  <TH data-wf="i-3-0-4" scope="col" className="px-4 py-2 text-right text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: neutral }}>
+                  <TH
+                    data-wf="i-3-0-4"
+                    scope="col"
+                    className="px-4 py-2 text-right text-[11px] font-semibold uppercase tracking-[0.16em]"
+                    style={{ color: neutral }}
+                  >
                     Actions
                   </TH>
                 </TR>
@@ -406,14 +615,19 @@ export default function Screen() {
                   <TR
                     key={e.id}
                     className={e.id === newId ? "wf-row" : ""}
-                    style={{ borderBottom: "1px solid " + hair, outline: rowConfirm === e.id ? "2px solid " + accent : "none" }}
+                    style={{
+                      borderBottom: "1px solid " + hair,
+                      outline: rowConfirm === e.id ? "2px solid " + accent : "none",
+                    }}
                   >
                     <TD className="whitespace-nowrap px-4 py-3">{fmtDate(e.expense_date)}</TD>
                     <TD className="whitespace-nowrap px-4 py-3">{catName(e.category_id)}</TD>
                     <TD className="px-4 py-3">
                       {e.note ? e.note : <span style={{ color: neutral }}>No note</span>}
                     </TD>
-                    <TD className="whitespace-nowrap px-4 py-3 text-right font-semibold">{fmtMoney(e.amount)}</TD>
+                    <TD className="whitespace-nowrap px-4 py-3 text-right font-semibold">
+                      {fmtMoney(e.amount)}
+                    </TD>
                     <TD data-wf="i-3-0-4" className="whitespace-nowrap px-4 py-2 text-right">
                       {rowConfirm === e.id ? (
                         <span className="inline-flex items-center gap-2">
@@ -423,8 +637,15 @@ export default function Screen() {
                           <button
                             type="button"
                             onClick={() => remove(e.id)}
-                            className={"min-h-[40px] border-2 px-3 text-[13px] font-semibold " + focus}
-                            style={{ backgroundColor: accent, color: "#ffffff", borderColor: accent, outlineColor: ink }}
+                            className={
+                              "min-h-[40px] border-2 px-3 text-[13px] font-semibold " + focus
+                            }
+                            style={{
+                              backgroundColor: accent,
+                              color: "#ffffff",
+                              borderColor: accent,
+                              outlineColor: ink,
+                            }}
                           >
                             Yes, delete
                           </button>
@@ -442,20 +663,30 @@ export default function Screen() {
                           <button
                             type="button"
                             onClick={() => openEdit(e)}
-                            className={"inline-flex min-h-[40px] items-center gap-1 border-2 px-3 text-[13px] " + focus}
+                            className={
+                              "inline-flex min-h-[40px] items-center gap-1 border-2 px-3 text-[13px] " +
+                              focus
+                            }
                             style={{ borderColor: ink, outlineColor: accent }}
                           >
                             <Edit size={14} aria-hidden="true" /> Edit
-                            <span className="sr-only">{" " + fmtDate(e.expense_date) + ", " + catName(e.category_id)}</span>
+                            <span className="sr-only">
+                              {" " + fmtDate(e.expense_date) + ", " + catName(e.category_id)}
+                            </span>
                           </button>
                           <button
                             type="button"
                             onClick={() => setRowConfirm(e.id)}
-                            className={"inline-flex min-h-[40px] items-center gap-1 border-2 border-transparent px-2 text-[13px] " + focus}
+                            className={
+                              "inline-flex min-h-[40px] items-center gap-1 border-2 border-transparent px-2 text-[13px] " +
+                              focus
+                            }
                             style={{ color: neutral, outlineColor: accent }}
                           >
                             <Trash size={14} aria-hidden="true" /> Delete
-                            <span className="sr-only">{" " + fmtDate(e.expense_date) + ", " + catName(e.category_id)}</span>
+                            <span className="sr-only">
+                              {" " + fmtDate(e.expense_date) + ", " + catName(e.category_id)}
+                            </span>
                           </button>
                         </span>
                       )}
@@ -471,28 +702,50 @@ export default function Screen() {
       {listState === "ready" && visible.length === 0 ? (
         <section data-wf="b-4-0" className="mt-3 border-2 p-8" style={{ borderColor: ink }}>
           {expenses.length === 0 ? (
-            <Empty
-              title="No expenses yet"
-              description="Log what you spent, from a flat white to the rent. The first entry takes about ten seconds."
-              action={
-                <Button
-                  onClick={openAdd}
-                  className={"min-h-[44px] border-2 px-5 text-sm font-semibold " + focus}
-                  style={{ backgroundColor: ink, color: "#ffffff", borderColor: ink, borderRadius: brand.radius, outlineColor: accent }}
-                >
-                  <Plus size={16} aria-hidden="true" /> Add your first expense
-                </Button>
-              }
-            />
+            <div data-testid="no-expenses-yet-add-your-first-exp-empty">
+              <Empty
+                title="No expenses yet"
+                description="Log what you spent, from a flat white to the rent. The first entry takes about ten seconds."
+                action={
+                  <Button
+                    onClick={openAdd}
+                    className={"min-h-[44px] border-2 px-5 text-sm font-semibold " + focus}
+                    style={{
+                      backgroundColor: ink,
+                      color: "#ffffff",
+                      borderColor: ink,
+                      borderRadius: brand.radius,
+                      outlineColor: accent,
+                    }}
+                  >
+                    <Plus size={16} aria-hidden="true" /> Add your first expense
+                  </Button>
+                }
+              />
+            </div>
           ) : (
             <Empty
               title="Nothing in this range"
-              description={"No expenses from " + rangeLabel + " in " + catLabel + ". The total above reads " + CURRENCY + " 0.00."}
+              description={
+                "No expenses from " +
+                rangeLabel +
+                " in " +
+                catLabel +
+                ". The total above reads " +
+                CURRENCY +
+                " 0.00."
+              }
               action={
                 <Button
                   onClick={clearFilters}
                   className={"min-h-[44px] border-2 px-5 text-sm font-semibold " + focus}
-                  style={{ backgroundColor: "#ffffff", color: ink, borderColor: ink, borderRadius: brand.radius, outlineColor: accent }}
+                  style={{
+                    backgroundColor: "#ffffff",
+                    color: ink,
+                    borderColor: ink,
+                    borderRadius: brand.radius,
+                    outlineColor: accent,
+                  }}
                 >
                   Clear filters
                 </Button>
@@ -503,9 +756,13 @@ export default function Screen() {
       ) : null}
 
       {modal ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6" style={{ backgroundColor: "rgba(17,17,17,0.45)" }}>
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6"
+          style={{ backgroundColor: "rgba(17,17,17,0.45)" }}
+        >
           <div
             data-wf="b-5-0"
+            data-testid="edit-expense-modal"
             ref={panelRef}
             role="dialog"
             aria-modal="true"
@@ -514,8 +771,15 @@ export default function Screen() {
             className="wf-panel max-h-full w-full max-w-[560px] overflow-y-auto border-2 bg-white p-5 sm:p-6"
             style={{ borderColor: ink }}
           >
-            <div className="flex items-start justify-between gap-4 border-b-2 pb-3" style={{ borderColor: ink }}>
-              <h2 id="exp-modal-title" className="text-[22px] font-bold tracking-tight" style={{ fontFamily: brand.fontHeading }}>
+            <div
+              className="flex items-start justify-between gap-4 border-b-2 pb-3"
+              style={{ borderColor: ink }}
+            >
+              <h2
+                id="exp-modal-title"
+                className="text-[22px] font-bold tracking-tight"
+                style={{ fontFamily: brand.fontHeading }}
+              >
                 {modal.mode === "add" ? "Add expense" : "Edit expense"}
               </h2>
               <button
@@ -547,7 +811,12 @@ export default function Screen() {
                   aria-invalid={errors.amount ? "true" : undefined}
                   aria-describedby={errors.amount ? "err-amount" : undefined}
                   className={inputBase}
-                  style={{ borderColor: errors.amount ? accent : ink, borderRadius: brand.radius, outlineColor: accent, fontVariantNumeric: "tabular-nums" }}
+                  style={{
+                    borderColor: errors.amount ? accent : ink,
+                    borderRadius: brand.radius,
+                    outlineColor: accent,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
                 />
                 {fieldErr(errors.amount, "err-amount")}
               </div>
@@ -565,7 +834,12 @@ export default function Screen() {
                   aria-invalid={errors.expense_date ? "true" : undefined}
                   aria-describedby={errors.expense_date ? "err-date" : undefined}
                   className={inputBase}
-                  style={{ borderColor: errors.expense_date ? accent : ink, borderRadius: brand.radius, outlineColor: accent, fontVariantNumeric: "tabular-nums" }}
+                  style={{
+                    borderColor: errors.expense_date ? accent : ink,
+                    borderRadius: brand.radius,
+                    outlineColor: accent,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
                 />
                 {fieldErr(errors.expense_date, "err-date")}
               </div>
@@ -583,7 +857,11 @@ export default function Screen() {
                   aria-invalid={errors.category_id ? "true" : undefined}
                   aria-describedby={errors.category_id ? "err-cat" : undefined}
                   className={inputBase}
-                  style={{ borderColor: errors.category_id ? accent : ink, borderRadius: brand.radius, outlineColor: accent }}
+                  style={{
+                    borderColor: errors.category_id ? accent : ink,
+                    borderRadius: brand.radius,
+                    outlineColor: accent,
+                  }}
                 />
                 {fieldErr(errors.category_id, "err-cat")}
               </div>
@@ -610,14 +888,20 @@ export default function Screen() {
               {modalConfirm ? (
                 <div className="wf-row border-2 p-3" style={{ borderColor: accent }}>
                   <p className="text-[14px]" style={{ color: accent }}>
-                    Delete this expense for good? The running total drops by {CURRENCY} {fmtMoney(Number(values.amount) || 0)}.
+                    Delete this expense for good? The running total drops by {CURRENCY}{" "}
+                    {fmtMoney(Number(values.amount) || 0)}.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => remove(modal.id)}
                       className={"min-h-[44px] border-2 px-4 text-sm font-semibold " + focus}
-                      style={{ backgroundColor: accent, color: "#ffffff", borderColor: accent, outlineColor: ink }}
+                      style={{
+                        backgroundColor: accent,
+                        color: "#ffffff",
+                        borderColor: accent,
+                        outlineColor: ink,
+                      }}
                     >
                       Yes, delete it
                     </button>
@@ -633,12 +917,22 @@ export default function Screen() {
                 </div>
               ) : null}
 
-              <div className="grid gap-2 border-t-2 pt-4 sm:grid-cols-3" style={{ borderColor: ink }}>
+              <div
+                className="grid gap-2 border-t-2 pt-4 sm:grid-cols-3"
+                style={{ borderColor: ink }}
+              >
                 <Button
                   data-wf="b-6-0"
+                  data-testid="save-expense-btn"
                   type="submit"
                   className={"min-h-[44px] w-full border-2 px-4 text-sm font-semibold " + focus}
-                  style={{ backgroundColor: ink, color: "#ffffff", borderColor: ink, borderRadius: brand.radius, outlineColor: accent }}
+                  style={{
+                    backgroundColor: ink,
+                    color: "#ffffff",
+                    borderColor: ink,
+                    borderRadius: brand.radius,
+                    outlineColor: accent,
+                  }}
                 >
                   Save expense
                 </Button>
@@ -647,16 +941,26 @@ export default function Screen() {
                   type="button"
                   onClick={closeModal}
                   className={"min-h-[44px] w-full border-2 px-4 text-sm " + focus}
-                  style={{ backgroundColor: "#ffffff", color: ink, borderColor: ink, borderRadius: brand.radius, outlineColor: accent }}
+                  style={{
+                    backgroundColor: "#ffffff",
+                    color: ink,
+                    borderColor: ink,
+                    borderRadius: brand.radius,
+                    outlineColor: accent,
+                  }}
                 >
                   Cancel
                 </Button>
                 <Button
                   data-wf="b-6-2"
+                  data-testid="delete-expense-btn"
                   type="button"
                   disabled={modal.mode === "add"}
                   onClick={() => setModalConfirm(true)}
-                  className={"min-h-[44px] w-full border-2 px-4 text-sm disabled:cursor-not-allowed disabled:opacity-40 " + focus}
+                  className={
+                    "min-h-[44px] w-full border-2 px-4 text-sm disabled:cursor-not-allowed disabled:opacity-40 " +
+                    focus
+                  }
                   style={{
                     backgroundColor: "#ffffff",
                     color: modal.mode === "add" ? neutral : accent,
@@ -676,6 +980,7 @@ export default function Screen() {
       <p className="mt-6 text-sm">
         <button
           data-wf="b-7-0"
+          data-testid="need-another-category-manage-catego-link"
           type="button"
           onClick={() => navigate("categories")}
           className={"font-semibold underline underline-offset-2 " + focus}

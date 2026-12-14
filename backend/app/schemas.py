@@ -30,3 +30,16 @@ class UserRead(ApiModel):
     id: str
     email: str
     role: str
+
+
+class LogoutResponse(ApiModel):
+    """What POST /auth/logout returns: confirmation that the session is gone."""
+
+    detail: str = "Signed out."
+
+
+class CategoryRead(ApiModel):
+    """A category as returned to the signed-in user who owns it (AC-031, AC-032)."""
+
+    id: str
+    name: str

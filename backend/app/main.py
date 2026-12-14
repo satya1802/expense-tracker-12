@@ -8,15 +8,21 @@ OpenAPI document and passes its tests before a single handler is implemented.
 
 import os
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import inspect
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import auth
-from app.database import DATABASE_URL, engine
+from app.auth import find_active_session
+from app.database import DATABASE_URL, engine, get_db
+from app.errors import NOT_AUTHENTICATED
+from app.routers import auth as auth_sessions
+from app.routers import categories
 from app.seed import seed_from_env
 
 _ALEMBIC_INI = Path(__file__).resolve().parent.parent / "alembic.ini"
@@ -82,9 +88,51 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(auth.router)
+app.include_router(auth_sessions.router)
+app.include_router(categories.router)
 
 
 @app.get("/health")
 async def health() -> dict[str, str]:
     """Liveness probe, and the only route here that is not a stub."""
     return {"status": "ok"}
+
+
+def _bearer_token(request: Request) -> str | None:
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    return token if scheme.lower() == "bearer" and token else None
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _protect_unmatched_routes(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    """FastAPI's plain 404 for a path no route matches says nothing about whether the
+    caller is signed in. AC-006 and AC-007 require every protected call -- including one
+    this deployment has not implemented a route for yet -- to refuse a missing, revoked
+    or idle-expired session the same way an implemented route already does: with 401,
+    not a 404 that would otherwise tell an unauthenticated caller the data is simply not
+    there.
+    """
+    if exc.status_code == 404:
+        token = _bearer_token(request)
+        record = None
+        if token is not None:
+            session_factory = request.app.dependency_overrides.get(get_db, get_db)
+            generator = session_factory()
+            session = next(generator)
+            try:
+                record = find_active_session(session, token)
+                session.commit()
+            finally:
+                with suppress(StopIteration):
+                    next(generator)
+        if record is None:
+            return JSONResponse(
+                status_code=NOT_AUTHENTICATED.status_code,
+                content={"detail": NOT_AUTHENTICATED.message},
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail},
+        headers=exc.headers,
+    )

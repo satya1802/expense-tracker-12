@@ -7,22 +7,18 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Button, Input, Label } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 const { Check, Clock, AlertCircle, CheckCircle } = Icons;
 
 const PRODUCT = "Ledgerline";
-const TAKEN_EMAILS = [
-  "maya.ellison@fastmail.com",
-  "j.okafor@northvale.co.uk",
-  "sam.rhee@pm.me",
-];
+const TAKEN_EMAILS = ["maya.ellison@fastmail.com", "j.okafor@northvale.co.uk", "sam.rhee@pm.me"];
 
 const FIELDS = [
   {
     key: "email",
     wf: "i-2-0-0",
+    testid: "email-input",
     label: "Email",
     extra: "",
     type: "email",
@@ -32,6 +28,7 @@ const FIELDS = [
   {
     key: "password",
     wf: "i-2-0-1",
+    testid: "password-at-least-8-characters-input",
     label: "Password",
     extra: "(at least 8 characters)",
     type: "password",
@@ -41,6 +38,7 @@ const FIELDS = [
   {
     key: "confirm",
     wf: "i-2-0-2",
+    testid: "confirm-password-input",
     label: "Confirm password",
     extra: "",
     type: "password",
@@ -139,9 +137,15 @@ export default function Screen() {
 
   const busy = status === "submitting";
   const css =
-    ".ol-focus:focus-visible{outline:2px solid " + accent + ";outline-offset:2px;}" +
-    ".ol-in:focus-visible{outline:2px solid " + accent + ";outline-offset:-2px;}" +
-    ".ol-in::placeholder{color:" + muted + ";}" +
+    ".ol-focus:focus-visible{outline:2px solid " +
+    accent +
+    ";outline-offset:2px;}" +
+    ".ol-in:focus-visible{outline:2px solid " +
+    accent +
+    ";outline-offset:-2px;}" +
+    ".ol-in::placeholder{color:" +
+    muted +
+    ";}" +
     "@keyframes ol-rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}" +
     ".ol-rise{animation:ol-rise 180ms ease-out}" +
     "@keyframes ol-tick{0%,100%{opacity:.25}50%{opacity:1}}" +
@@ -165,7 +169,10 @@ export default function Screen() {
           >
             {PRODUCT}
           </span>
-          <span className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: muted }}>
+          <span
+            className="text-[11px] font-bold uppercase tracking-[0.14em]"
+            style={{ color: muted }}
+          >
             Personal expense ledger
           </span>
         </div>
@@ -176,13 +183,18 @@ export default function Screen() {
           <div className="lg:col-span-7">
             <h1
               data-wf="b-0-0"
+              data-testid="create-account-title"
               className="text-[32px] font-bold leading-[1.1] tracking-[-0.02em] sm:text-[40px]"
               style={{ fontFamily: brand.fontHeading }}
             >
               Create account
             </h1>
 
-            <p data-wf="b-1-0" className="mt-3 max-w-[52ch] text-[15px] leading-6" style={{ color: muted }}>
+            <p
+              data-wf="b-1-0"
+              className="mt-3 max-w-[52ch] text-[15px] leading-6"
+              style={{ color: muted }}
+            >
               Free to use. No payment details are ever requested.
             </p>
 
@@ -194,8 +206,8 @@ export default function Screen() {
               >
                 <Clock className="mt-[2px] h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
-                  No connection right now. What you type here is kept. Send it again once you are back
-                  online.
+                  No connection right now. What you type here is kept. Send it again once you are
+                  back online.
                 </span>
               </div>
             ) : null}
@@ -219,13 +231,16 @@ export default function Screen() {
                       >
                         Account created
                       </h2>
-                      <p className="mt-2 max-w-[48ch] text-[14px] leading-6" style={{ color: muted }}>
+                      <p
+                        className="mt-2 max-w-[48ch] text-[14px] leading-6"
+                        style={{ color: muted }}
+                      >
                         You are signed in as{" "}
                         <span className="font-bold" style={{ color: ink }}>
                           {values.email.trim()}
                         </span>
-                        . Your ledger starts empty, with Food, Transport, Housing and Entertainment ready
-                        to use, and GBP as the default currency.
+                        . Your ledger starts empty, with Food, Transport, Housing and Entertainment
+                        ready to use, and GBP as the default currency.
                       </p>
                     </div>
                   </div>
@@ -247,7 +262,11 @@ export default function Screen() {
                           className="px-4 pb-1 pt-4 sm:h-full sm:border-r-2 sm:pb-4"
                           style={{ borderColor: ink }}
                         >
-                          <Label htmlFor={"reg-" + f.key} className={labelCls} style={{ color: ink }}>
+                          <Label
+                            htmlFor={"reg-" + f.key}
+                            className={labelCls}
+                            style={{ color: ink }}
+                          >
                             {f.label}
                             {f.extra ? (
                               <span
@@ -270,6 +289,7 @@ export default function Screen() {
                         <div className="px-4 pb-4 pt-1 sm:pt-4">
                           <Input
                             data-wf={f.wf}
+                            data-testid={f.testid}
                             id={"reg-" + f.key}
                             ref={refs[f.key]}
                             type={f.type}
@@ -303,7 +323,10 @@ export default function Screen() {
                               className="ol-rise mt-2 flex items-start gap-2 text-[13px] font-medium leading-5"
                               style={{ color: accent }}
                             >
-                              <AlertCircle className="mt-[2px] h-4 w-4 shrink-0" aria-hidden="true" />
+                              <AlertCircle
+                                className="mt-[2px] h-4 w-4 shrink-0"
+                                aria-hidden="true"
+                              />
                               <span>
                                 <span className="font-bold">Check this: </span>
                                 {err}
@@ -337,6 +360,7 @@ export default function Screen() {
                 ) : (
                   <Button
                     type="submit"
+                    data-testid="create-account-btn"
                     disabled={busy}
                     aria-busy={busy ? "true" : "false"}
                     className="ol-focus ol-btn flex w-full items-center justify-center gap-3 text-[15px] font-bold tracking-[0.02em]"
@@ -370,6 +394,7 @@ export default function Screen() {
             <p data-wf-parent="b-4-0" className="mt-8 text-[14px]">
               <button
                 data-wf="b-4-0"
+                data-testid="already-have-an-account-sign-in-link"
                 type="button"
                 onClick={() => navigate("sign-in")}
                 className="ol-focus font-medium underline decoration-2 underline-offset-4"
