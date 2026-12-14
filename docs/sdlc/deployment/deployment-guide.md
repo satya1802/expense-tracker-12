@@ -7,7 +7,14 @@ Pushes to `main` run `.github/workflows/deploy.yml`, which builds the API image 
 <!-- sdlc:auto:end how-it-deploys -->
 
 <!-- sdlc:auto:start environments -->
-_No environments recorded._
+| Name | Service | Runtime | Scaling | Environment |
+|---|---|---|---|---|
+| Web Frontend | Firebase Hosting | Static React 19 build | CDN-managed, scales to zero cost at idle | dev |
+| Expense API | Compute Engine VM (Docker container) | FastAPI 0.115 on Python 3.12 via Uvicorn | Single small VM for MVP, start/stop to minimise cost | dev |
+| Application Database | Cloud SQL for PostgreSQL | PostgreSQL 16 | Smallest instance with automated backups | dev |
+| Secrets | Secret Manager | Managed | n/a | dev |
+| Container Images | Artifact Registry | Docker image store | n/a | dev |
+| Transactional Email | SendGrid | SaaS API | Provider-managed | dev |
 <!-- sdlc:auto:end environments -->
 
 <!-- sdlc:auto:start live -->
@@ -15,5 +22,18 @@ _Not deployed yet._
 <!-- sdlc:auto:end live -->
 
 <!-- sdlc:auto:start topology -->
-_No deployment topology recorded._
+```mermaid
+graph LR
+  n_Web_Frontend["Web Frontend<br/>Firebase Hosting"]
+  n_Expense_API["Expense API<br/>Compute Engine VM (Docker container)"]
+  n_Application_Database["Application Database<br/>Cloud SQL for PostgreSQL"]
+  n_Secrets["Secrets<br/>Secret Manager"]
+  n_Container_Images["Container Images<br/>Artifact Registry"]
+  n_Transactional_Email["Transactional Email<br/>SendGrid"]
+  n_Web_Frontend -->|"HTTPS"| n_Expense_API
+  n_Expense_API -->|"Cloud SQL connector over TLS"| n_Application_Database
+  n_Expense_API -->|"HTTPS"| n_Secrets
+  n_Expense_API -->|"HTTPS"| n_Transactional_Email
+  n_Expense_API -->|"HTTPS (image pull)"| n_Container_Images
+```
 <!-- sdlc:auto:end topology -->

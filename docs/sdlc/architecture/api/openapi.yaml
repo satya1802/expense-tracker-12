@@ -2,6 +2,370 @@
 openapi: 3.1.0
 info:
   title: expense tracker-1
-  version: architecture-v0
+  version: architecture-v1
   description: Designed API from the approved architecture (not extracted from code).
-paths: {}
+paths:
+  /account:
+    delete:
+      summary: Delete the account and all expenses, categories, currency setting,
+        and sessions.
+      description: Delete the account and all expenses, categories, currency setting,
+        and sessions.
+      operationId: delete_account
+      parameters: []
+      responses:
+        '200':
+          description: 204 No Content
+      security:
+      - bearerAuth: []
+  /auth/login:
+    post:
+      summary: Authenticate and create a server-side session; returns opaque token
+        in body.
+      description: Authenticate and create a server-side session; returns opaque token
+        in body.
+      operationId: post_auth_login
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{email, password}'
+      responses:
+        '200':
+          description: 200 {token, user} or 401 generic invalid credentials
+  /auth/logout:
+    post:
+      summary: Revoke the current session token on the server.
+      description: Revoke the current session token on the server.
+      operationId: post_auth_logout
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: (none)
+      responses:
+        '200':
+          description: 204 No Content
+      security:
+      - bearerAuth: []
+  /auth/password-reset/confirm:
+    post:
+      summary: Set a new password using a valid reset token.
+      description: Set a new password using a valid reset token.
+      operationId: post_auth_password_reset_confirm
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{token, new_password}'
+      responses:
+        '200':
+          description: 200 OK or 400 invalid/expired token
+  /auth/password-reset/request:
+    post:
+      summary: Send a password-reset email via SendGrid if the email exists; response
+        does not reveal whether it exists.
+      description: Send a password-reset email via SendGrid if the email exists; response
+        does not reveal whether it exists.
+      operationId: post_auth_password_reset_request
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{email}'
+      responses:
+        '200':
+          description: 202 Accepted
+  /auth/register:
+    post:
+      summary: Create a private account with email and password, seed default categories,
+        assign default currency, send confirmation em
+      description: Create a private account with email and password, seed default
+        categories, assign default currency, send confirmation email.
+      operationId: post_auth_register
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{email, password}'
+      responses:
+        '200':
+          description: '201 {token, user: {id, email, default_currency}} or 409 email
+            in use or 422 validation'
+  /categories:
+    get:
+      summary: List the signed-in user's categories.
+      description: List the signed-in user's categories.
+      operationId: get_categories
+      parameters: []
+      responses:
+        '200':
+          description: 200 [{id, name}]
+      security:
+      - bearerAuth: []
+    post:
+      summary: Add a personal category with a non-empty, non-duplicate name.
+      description: Add a personal category with a non-empty, non-duplicate name.
+      operationId: post_categories
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{name}'
+      responses:
+        '200':
+          description: 201 {id, name} or 422 blank/duplicate
+      security:
+      - bearerAuth: []
+  /categories/{id}:
+    patch:
+      summary: Rename an owned category to a valid non-duplicate name.
+      description: Rename an owned category to a valid non-duplicate name.
+      operationId: patch_categories_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{name}'
+      responses:
+        '200':
+          description: 200 {id, name} or 404/422
+      security:
+      - bearerAuth: []
+  /expenses:
+    get:
+      summary: List the user's expenses filtered by optional inclusive start_date,
+        end_date, and category_id, with the summed total.
+      description: List the user's expenses filtered by optional inclusive start_date,
+        end_date, and category_id, with the summed total.
+      operationId: get_expenses
+      parameters: []
+      responses:
+        '200':
+          description: '200 {items: [{id, amount, expense_date, category_id, note}],
+            total, currency}'
+      security:
+      - bearerAuth: []
+    post:
+      summary: Log a new expense; amount required non-negative within currency decimals,
+        date and category required, note optional.
+      description: Log a new expense; amount required non-negative within currency
+        decimals, date and category required, note optional.
+      operationId: post_expenses
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{amount, expense_date, category_id, note?}'
+      responses:
+        '200':
+          description: 201 {id, ...} or 422 validation
+      security:
+      - bearerAuth: []
+  /expenses/{id}:
+    patch:
+      summary: Edit an owned expense; required fields cannot be cleared.
+      description: Edit an owned expense; required fields cannot be cleared.
+      operationId: patch_expenses_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{amount?, expense_date?, category_id?, note?}'
+      responses:
+        '200':
+          description: 200 {id, ...} or 404/422
+      security:
+      - bearerAuth: []
+    delete:
+      summary: Delete an owned expense (confirmation handled in UI).
+      description: Delete an owned expense (confirmation handled in UI).
+      operationId: delete_expenses_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 204 No Content or 404
+      security:
+      - bearerAuth: []
+  /me:
+    get:
+      summary: Return the signed-in user's profile and default currency.
+      description: Return the signed-in user's profile and default currency.
+      operationId: get_me
+      parameters: []
+      responses:
+        '200':
+          description: 200 {id, email, default_currency}
+      security:
+      - bearerAuth: []
+  /me/currency:
+    patch:
+      summary: Change the user's single default currency; no conversion of stored
+        amounts.
+      description: Change the user's single default currency; no conversion of stored
+        amounts.
+      operationId: patch_me_currency
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{default_currency}'
+      responses:
+        '200':
+          description: 200 {default_currency}
+      security:
+      - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    users:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        password_hash:
+          type: string
+        default_currency:
+          type: string
+        email_confirmed:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - email
+      - password_hash
+      - default_currency
+      - email_confirmed
+      - created_at
+    sessions:
+      type: object
+      properties:
+        token:
+          type: string
+        user_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - token
+      - user_id
+      - created_at
+      - expires_at
+    categories:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - user_id
+      - name
+      - created_at
+    expenses:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        category_id:
+          type: string
+          format: uuid
+        amount:
+          type: number
+        expense_date:
+          type: string
+          format: date
+        note:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - user_id
+      - category_id
+      - amount
+      - expense_date
+      - created_at
+      - updated_at
+    password_reset_tokens:
+      type: object
+      properties:
+        token:
+          type: string
+        user_id:
+          type: string
+          format: uuid
+        expires_at:
+          type: string
+          format: date-time
+        used:
+          type: boolean
+      required:
+      - token
+      - user_id
+      - expires_at
+      - used

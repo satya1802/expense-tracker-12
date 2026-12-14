@@ -7,7 +7,23 @@ _No routes found._
 <!-- sdlc:auto:end endpoints -->
 
 <!-- sdlc:auto:start drift -->
-_Code matches the designed API._
+**Designed but missing:**
+
+- DELETE /account
+- DELETE /expenses/{id}
+- GET /categories
+- GET /expenses
+- GET /me
+- PATCH /categories/{id}
+- PATCH /expenses/{id}
+- PATCH /me/currency
+- POST /auth/login
+- POST /auth/logout
+- POST /auth/password-reset/confirm
+- POST /auth/password-reset/request
+- POST /auth/register
+- POST /categories
+- POST /expenses
 <!-- sdlc:auto:end drift -->
 
 <!-- sdlc:auto:start source -->
