@@ -86,7 +86,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Expenses
+         * @description The signed-in user's own expenses (AC-018), or an empty list when there are
+         *     none (AC-019), filtered by the optional inclusive start_date, end_date and
+         *     category_id, with the summed total.
+         */
+        get: operations["list_expenses_expenses_get"];
         put?: never;
         /** Create Expense */
         post: operations["create_expense_expenses_post"];
@@ -163,6 +169,18 @@ export interface components {
             note?: string | null;
             /** Currency */
             currency?: string | null;
+        };
+        /**
+         * ExpenseListResponse
+         * @description What GET /expenses returns: the signed-in user's own expenses (AC-018),
+         *     possibly none (AC-019), filtered by the optional query params, with the
+         *     summed total of the amounts shown (0 when the list is empty).
+         */
+        ExpenseListResponse: {
+            /** Expenses */
+            expenses: components["schemas"]["ExpenseRead"][];
+            /** Total */
+            total: number;
         };
         /**
          * ExpenseRead
@@ -344,6 +362,46 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_expenses_expenses_get: {
+        parameters: {
+            query?: {
+                startDate?: string | null;
+                endDate?: string | null;
+                categoryId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseListResponse"];
+                };
+            };
+            /** @description Sign in first, or your session has expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

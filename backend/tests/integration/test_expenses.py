@@ -3,9 +3,28 @@ invalid-amount validation, and the default-currency behavior when none is chosen
 
 US-005.4 (AC-013, AC-014, AC-015, AC-016, AC-017): test cases TC-032, TC-034, TC-036,
 TC-037, TC-038, TC-042, TC-043, TC-044, TC-047.
+
+US-006.3 (AC-018, AC-019): viewing the expense list, scoped to the signed-in user, with
+the empty-state behavior when none are logged: test cases TC-026, TC-028, TC-029, TC-030.
 """
 
+import secrets
+
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from app.auth import USER_ROLE, ensure_user
+from app.main import app
+
+
+def _login(client: TestClient, db_session: Session, email: str) -> TestClient:
+    """Create the account `email` (if it does not exist) and sign it in."""
+    pw = secrets.token_urlsafe(16)
+    ensure_user(db_session, email=email, password=pw, role=USER_ROLE)
+    response = client.post("/auth/login", json={"email": email, "password": pw})
+    assert response.status_code == 200, response.text
+    client.headers["Authorization"] = f"Bearer {response.json()['token']}"
+    return client
 
 
 def _category_id(client: TestClient, name: str) -> str:
@@ -237,3 +256,127 @@ def test_tc047_save_an_expense_with_no_currency_chosen_uses_the_account_default_
     )
     if default_currency is not None:
         assert listed.get("currency") == default_currency
+
+
+def test_tc026_list_shows_own_expenses_with_amount_date_category_and_note_when_present(
+    client: TestClient, db_session: Session
+) -> None:
+    maria = _login(client, db_session, "maria006@example.com")
+    food_id = _category_id(maria, "Food")
+    transport_id = _category_id(maria, "Transport")
+
+    first = maria.post(
+        "/expenses",
+        json={
+            "amount": 45.20,
+            "date": "2026-12-01",
+            "categoryId": food_id,
+            "note": "Lunch with team",
+        },
+    )
+    assert first.status_code == 201, first.text
+
+    second = maria.post(
+        "/expenses",
+        json={
+            "amount": 120.00,
+            "date": "2026-12-05",
+            "categoryId": transport_id,
+        },
+    )
+    assert second.status_code == 201, second.text
+
+    list_response = maria.get("/expenses")
+
+    assert list_response.status_code == 200
+    body = list_response.json()
+    expenses = body["expenses"]
+    assert len(expenses) == 2
+
+    e_1001 = next(e for e in expenses if e["categoryId"] == food_id)
+    assert e_1001["amount"] == 45.20
+    assert e_1001["date"] == "2026-12-01"
+    assert e_1001["note"] == "Lunch with team"
+
+    e_1002 = next(e for e in expenses if e["categoryId"] == transport_id)
+    assert e_1002["amount"] == 120.00
+    assert e_1002["date"] == "2026-12-05"
+    assert not e_1002.get("note")
+
+    assert body["total"] == 165.20
+
+
+def test_tc028_user_cannot_see_another_users_expenses(
+    client: TestClient, db_session: Session
+) -> None:
+    alice = _login(client, db_session, "alice006@example.com")
+    alice_food_id = _category_id(alice, "Food")
+    alice_created = alice.post(
+        "/expenses",
+        json={
+            "amount": 30.00,
+            "date": "2026-12-10",
+            "categoryId": alice_food_id,
+            "note": "Snacks",
+        },
+    )
+    assert alice_created.status_code == 201, alice_created.text
+
+    priya = TestClient(app)
+    priya = _login(priya, db_session, "priya006@example.com")
+    priya_transport_id = _category_id(priya, "Transport")
+    priya_created = priya.post(
+        "/expenses",
+        json={
+            "amount": 50.00,
+            "date": "2026-12-11",
+            "categoryId": priya_transport_id,
+        },
+    )
+    assert priya_created.status_code == 201, priya_created.text
+
+    list_response = alice.get("/expenses")
+
+    assert list_response.status_code == 200
+    expenses = list_response.json()["expenses"]
+    assert len(expenses) == 1
+    assert expenses[0]["amount"] == 30.00
+    assert expenses[0]["categoryId"] == alice_food_id
+    assert not any(expense["amount"] == 50.00 for expense in expenses)
+
+
+def test_tc029_expense_list_is_not_returned_without_a_valid_session(
+    client: TestClient, db_session: Session
+) -> None:
+    maria = _login(TestClient(app), db_session, "maria006b@example.com")
+    food_id = _category_id(maria, "Food")
+    created = maria.post(
+        "/expenses",
+        json={
+            "amount": 45.20,
+            "date": "2026-12-01",
+            "categoryId": food_id,
+            "note": "Lunch with team",
+        },
+    )
+    assert created.status_code == 201, created.text
+
+    no_token_response = client.get("/expenses")
+    assert no_token_response.status_code == 401
+
+    client.headers["Authorization"] = "Bearer bad-token-123"
+    bad_token_response = client.get("/expenses")
+    assert bad_token_response.status_code == 401
+
+
+def test_tc030_empty_expense_list_returns_no_expenses_and_zero_total(
+    client: TestClient, db_session: Session
+) -> None:
+    noah = _login(client, db_session, "noah006@example.com")
+
+    list_response = noah.get("/expenses")
+
+    assert list_response.status_code == 200
+    body = list_response.json()
+    assert body["expenses"] == []
+    assert body["total"] == 0

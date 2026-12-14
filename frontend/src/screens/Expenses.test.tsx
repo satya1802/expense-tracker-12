@@ -10,15 +10,19 @@ vi.mock("@/lib/navigate", () => ({
 }));
 
 const postMock = vi.fn();
+const getMock = vi.fn();
 vi.mock("@/api/client", () => ({
   api: {
     POST: (...args: unknown[]) => postMock(...args),
+    GET: (...args: unknown[]) => getMock(...args),
   },
 }));
 
 beforeEach(() => {
   navigateMock.mockReset();
   postMock.mockReset();
+  getMock.mockReset();
+  getMock.mockResolvedValue({ data: { expenses: [], total: 0 } });
 });
 
 async function openModal(user: ReturnType<typeof userEvent.setup>) {
@@ -169,5 +173,62 @@ describe("Add-expense form", () => {
 
     expect(screen.queryByTestId("edit-expense-modal")).not.toBeInTheDocument();
     expect(postMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("Expense list", () => {
+  it("[AC-018] shows each of the signed-in user's expenses with amount, date, category, and note", async () => {
+    getMock.mockResolvedValue({
+      data: {
+        expenses: [
+          {
+            id: "exp_1",
+            amount: 16.4,
+            date: "2026-12-14",
+            category_id: "cat_food",
+            category_name: "Food",
+            note: "Lunch at Tartine",
+            currency: "USD",
+          },
+          {
+            id: "exp_2",
+            amount: 40,
+            date: "2026-12-12",
+            category_id: "cat_transport",
+            category_name: "Transport",
+            note: null,
+            currency: "USD",
+          },
+        ],
+        total: 56.4,
+      },
+    });
+    render(<Screen />);
+
+    const table = await screen.findByTestId("your-expenses-table");
+    expect(table).toHaveTextContent("16.40");
+    expect(table).toHaveTextContent("14 Dec 2026");
+    expect(table).toHaveTextContent("Food");
+    expect(table).toHaveTextContent("Lunch at Tartine");
+    expect(table).toHaveTextContent("40.00");
+    expect(table).toHaveTextContent("12 Dec 2026");
+    expect(table).toHaveTextContent("Transport");
+  });
+
+  it("[AC-019] shows the empty-state message inviting the user to add their first expense when they have logged none", async () => {
+    getMock.mockResolvedValue({ data: { expenses: [], total: 0 } });
+    render(<Screen />);
+
+    expect(await screen.findByTestId("no-expenses-yet-add-your-first-exp-empty")).toHaveTextContent(
+      "No expenses yet — add your first expense",
+    );
+    expect(screen.queryByTestId("your-expenses-table")).not.toBeInTheDocument();
+  });
+
+  it("[AC-018] shows an error state when the expense list fails to load", async () => {
+    getMock.mockResolvedValue({ error: { detail: "nope" } });
+    render(<Screen />);
+
+    expect(await screen.findByText(/We could not/)).toBeInTheDocument();
   });
 });

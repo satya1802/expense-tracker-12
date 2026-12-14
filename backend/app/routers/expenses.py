@@ -5,20 +5,25 @@ category are required, and note is optional (AC-014). An amount that is missing,
 negative, not a valid number, or has more decimal places than the currency allows is
 rejected (AC-015, AC-016). When no currency is given, the expense is recorded in the
 user's configured default currency with no exchange-rate conversion (AC-017).
+
+GET /expenses lists the signed-in user's own expenses, filtered by optional inclusive
+start_date, end_date and category_id, with the summed total (AC-018, AC-019).
 """
 
+from datetime import date as _date
 from decimal import Decimal, InvalidOperation
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import current_user
 from app.database import get_db
 from app.errors import INVALID_EXPENSE, NOT_AUTHENTICATED
 from app.models import Category, Expense, User
-from app.schemas import ExpenseCreate, ExpenseRead
+from app.schemas import ExpenseCreate, ExpenseListResponse, ExpenseRead
 
 router = APIRouter(prefix="/expenses", tags=["Expenses"])
 
@@ -122,3 +127,74 @@ def create_expense(
     session: Annotated[Session, Depends(get_db)],
 ) -> ExpenseRead:
     return create_expense_for_user(body, user, session)
+
+
+def list_expenses_for_user(
+    user: User,
+    session: Session,
+    *,
+    start_date: _date | None = None,
+    end_date: _date | None = None,
+    category_id: str | None = None,
+) -> ExpenseListResponse:
+    """The logic behind GET /expenses, callable directly from unit tests.
+
+    Returns only the signed-in user's own expenses (AC-018), or an empty list
+    with a zero total when there are none (AC-019), filtered by the optional
+    inclusive start_date, end_date and category_id, each shown with amount, date,
+    category and note if present, plus the summed total of the amounts shown.
+    """
+    stmt = (
+        select(Expense, Category.name)
+        .join(Category, Expense.category_id == Category.id)
+        .where(Expense.user_id == user.id)
+    )
+    if start_date is not None:
+        stmt = stmt.where(Expense.date >= start_date)
+    if end_date is not None:
+        stmt = stmt.where(Expense.date <= end_date)
+    if category_id:
+        stmt = stmt.where(Expense.category_id == category_id)
+    stmt = stmt.order_by(Expense.date.desc())
+
+    rows = session.execute(stmt).all()
+
+    expenses = [
+        ExpenseRead(
+            id=expense.id,
+            amount=float(expense.amount),
+            date=expense.date,
+            category_id=expense.category_id,
+            category_name=category_name,
+            note=expense.note,
+            currency=expense.currency,
+        )
+        for expense, category_name in rows
+    ]
+    total = sum((Decimal(str(e.amount)) for e in expenses), Decimal("0"))
+
+    return ExpenseListResponse(expenses=expenses, total=float(total))
+
+
+@router.get(
+    "",
+    responses={NOT_AUTHENTICATED.status_code: NOT_AUTHENTICATED.response()},
+)
+def list_expenses(
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_db)],
+    start_date: Annotated[_date | None, Query(alias="startDate")] = None,
+    end_date: Annotated[_date | None, Query(alias="endDate")] = None,
+    category_id: Annotated[str | None, Query(alias="categoryId")] = None,
+) -> ExpenseListResponse:
+    """The signed-in user's own expenses (AC-018), or an empty list when there are
+    none (AC-019), filtered by the optional inclusive start_date, end_date and
+    category_id, with the summed total.
+    """
+    return list_expenses_for_user(
+        user,
+        session,
+        start_date=start_date,
+        end_date=end_date,
+        category_id=category_id,
+    )

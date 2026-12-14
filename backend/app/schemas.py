@@ -77,3 +77,13 @@ class ExpenseRead(ApiModel):
     category_name: str
     note: str | None = None
     currency: str
+
+
+class ExpenseListResponse(ApiModel):
+    """What GET /expenses returns: the signed-in user's own expenses (AC-018),
+    possibly none (AC-019), filtered by the optional query params, with the
+    summed total of the amounts shown (0 when the list is empty).
+    """
+
+    expenses: list[ExpenseRead]
+    total: float
