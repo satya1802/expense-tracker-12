@@ -72,11 +72,29 @@ export interface paths {
          */
         get: operations["list_categories_categories_get"];
         put?: never;
-        post?: never;
+        /** Create Category */
+        post: operations["create_category_categories_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/categories/{category_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename Category */
+        patch: operations["rename_category_categories__category_id__patch"];
         trace?: never;
     };
     "/expenses": {
@@ -127,6 +145,18 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * CategoryCreate
+         * @description What POST /categories accepts (AC-033).
+         *
+         *     `name` is typed as optional so a missing or blank value reaches the handler
+         *     instead of failing FastAPI's own validation: the handler reports it as the
+         *     same blank-name validation error as an empty string (AC-035).
+         */
+        CategoryCreate: {
+            /** Name */
+            name?: string | null;
+        };
+        /**
          * CategoryRead
          * @description A category as returned to the signed-in user who owns it (AC-031, AC-032).
          */
@@ -135,6 +165,17 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /**
+         * CategoryUpdate
+         * @description What PATCH /categories/{id} accepts (AC-034): the category's new name.
+         *
+         *     Typed as optional for the same reason as `CategoryCreate.name`: a missing or
+         *     blank value is reported as the blank-name validation error (AC-035).
+         */
+        CategoryUpdate: {
+            /** Name */
+            name?: string | null;
         };
         /** CurrentUser */
         CurrentUser: {
@@ -362,6 +403,109 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    create_category_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRead"];
+                };
+            };
+            /** @description The category name cannot be blank and must not duplicate an existing category. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sign in first, or your session has expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_category_categories__category_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRead"];
+                };
+            };
+            /** @description The category name cannot be blank and must not duplicate an existing category. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sign in first, or your session has expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Category not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

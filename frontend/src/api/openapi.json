@@ -138,6 +138,122 @@
             "HTTPBearer": []
           }
         ]
+      },
+      "post": {
+        "tags": [
+          "Categories"
+        ],
+        "summary": "Create Category",
+        "operationId": "create_category_categories_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The category name cannot be blank and must not duplicate an existing category."
+          },
+          "401": {
+            "description": "Sign in first, or your session has expired."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/categories/{category_id}": {
+      "patch": {
+        "tags": [
+          "Categories"
+        ],
+        "summary": "Rename Category",
+        "operationId": "rename_category_categories__category_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Category Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The category name cannot be blank and must not duplicate an existing category."
+          },
+          "404": {
+            "description": "Category not found."
+          },
+          "401": {
+            "description": "Sign in first, or your session has expired."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/expenses": {
@@ -308,6 +424,24 @@
   },
   "components": {
     "schemas": {
+      "CategoryCreate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "title": "CategoryCreate",
+        "description": "What POST /categories accepts (AC-033).\n\n`name` is typed as optional so a missing or blank value reaches the handler\ninstead of failing FastAPI's own validation: the handler reports it as the\nsame blank-name validation error as an empty string (AC-035)."
+      },
       "CategoryRead": {
         "properties": {
           "id": {
@@ -326,6 +460,24 @@
         ],
         "title": "CategoryRead",
         "description": "A category as returned to the signed-in user who owns it (AC-031, AC-032)."
+      },
+      "CategoryUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "title": "CategoryUpdate",
+        "description": "What PATCH /categories/{id} accepts (AC-034): the category's new name.\n\nTyped as optional for the same reason as `CategoryCreate.name`: a missing or\nblank value is reported as the blank-name validation error (AC-035)."
       },
       "CurrentUser": {
         "properties": {

@@ -47,6 +47,27 @@ class CategoryRead(ApiModel):
     name: str
 
 
+class CategoryCreate(ApiModel):
+    """What POST /categories accepts (AC-033).
+
+    `name` is typed as optional so a missing or blank value reaches the handler
+    instead of failing FastAPI's own validation: the handler reports it as the
+    same blank-name validation error as an empty string (AC-035).
+    """
+
+    name: str | None = None
+
+
+class CategoryUpdate(ApiModel):
+    """What PATCH /categories/{id} accepts (AC-034): the category's new name.
+
+    Typed as optional for the same reason as `CategoryCreate.name`: a missing or
+    blank value is reported as the blank-name validation error (AC-035).
+    """
+
+    name: str | None = None
+
+
 class ExpenseCreate(ApiModel):
     """What POST /expenses accepts.
 

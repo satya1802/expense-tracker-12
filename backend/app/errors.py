@@ -31,3 +31,13 @@ NOT_AUTHENTICATED = ErrorCode(401, "Sign in first, or your session has expired."
 INVALID_EXPENSE = ErrorCode(
     400, "The expense could not be saved: check the amount, date, and category."
 )
+
+# AC-035: a blank name, or one that duplicates another of the signed-in user's own
+# existing categories, on either add or rename.
+INVALID_CATEGORY = ErrorCode(
+    400, "The category name cannot be blank and must not duplicate an existing category."
+)
+
+# AC-034 / NFR-001: renaming a category that does not exist, or belongs to another
+# account, is denied the same way so it never reveals whether the category exists.
+CATEGORY_NOT_FOUND = ErrorCode(404, "Category not found.")
