@@ -7,9 +7,8 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Button, Card, Input, Label, Select, Avatar } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 const { Check, X, Settings, Clock, Trash, AlertCircle } = Icons;
 
 const CURRENCIES = [
@@ -95,7 +94,7 @@ export default function Screen() {
         selected.code +
           " is recorded in whole units, and " +
           MINOR_UNIT_MISMATCH +
-          " of your expenses have cents. Choose a currency with 2 decimals, or round those entries on the Expenses screen first."
+          " of your expenses have cents. Choose a currency with 2 decimals, or round those entries on the Expenses screen first.",
       );
       return;
     }
@@ -143,7 +142,7 @@ export default function Screen() {
 
   const onDeleteEverything = () => {
     if (confirmText.trim() !== "DELETE") {
-      setConfirmError('Type DELETE in capitals to confirm. Nothing has been removed yet.');
+      setConfirmError("Type DELETE in capitals to confirm. Nothing has been removed yet.");
       return;
     }
     setConfirmError("");
@@ -185,11 +184,15 @@ export default function Screen() {
       `}</style>
 
       <header data-wf="b-0-0" className="pb-4">
-        <h1 className="text-[34px] font-bold leading-none tracking-tight" style={{ fontFamily: brand.fontHeading }}>
+        <h1
+          className="text-[34px] font-bold leading-none tracking-tight"
+          style={{ fontFamily: brand.fontHeading }}
+        >
           Settings
         </h1>
         <p className="mt-3 text-sm" style={{ color: muted }}>
-          Your currency, your session and your account data. Changes here apply to this account only.
+          Your currency, your session and your account data. Changes here apply to this account
+          only.
         </p>
       </header>
 
@@ -207,7 +210,8 @@ export default function Screen() {
             </p>
           </div>
           <p className="mt-2 max-w-[62ch] text-sm leading-6" style={{ color: muted }}>
-            Every amount and every running total is shown in this currency. Your stored numbers are never converted.
+            Every amount and every running total is shown in this currency. Your stored numbers are
+            never converted.
           </p>
 
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
@@ -235,8 +239,8 @@ export default function Screen() {
                 ))}
               </Select>
               <p id="currency-help" className="mt-2 text-xs leading-5" style={{ color: muted }}>
-                {selected.decimals === 2 ? "Shown with 2 decimals." : "Shown with no decimals."} Applies to {ACCOUNT.expenses} expenses
-                across {ACCOUNT.categories} categories.
+                {selected.decimals === 2 ? "Shown with 2 decimals." : "Shown with no decimals."}{" "}
+                Applies to {ACCOUNT.expenses} expenses across {ACCOUNT.categories} categories.
               </p>
             </div>
 
@@ -246,7 +250,10 @@ export default function Screen() {
               </p>
               <dl className="mt-3 space-y-2" style={{ fontVariantNumeric: "tabular-nums" }}>
                 {PREVIEW_ROWS.map((row) => (
-                  <div key={row.label} className="flex items-baseline justify-between gap-3 text-[13px]">
+                  <div
+                    key={row.label}
+                    className="flex items-baseline justify-between gap-3 text-[13px]"
+                  >
                     <dt className="truncate" style={{ color: muted }}>
                       {row.label}
                     </dt>
@@ -254,7 +261,10 @@ export default function Screen() {
                   </div>
                 ))}
               </dl>
-              <p className="mt-3 border-t pt-2 text-[11px] leading-4" style={{ borderColor: "rgba(17,17,17,0.15)", color: muted }}>
+              <p
+                className="mt-3 border-t pt-2 text-[11px] leading-4"
+                style={{ borderColor: "rgba(17,17,17,0.15)", color: muted }}
+              >
                 Stored values stay 1120.00, 46.35, 2847.60. Only the display changes.
               </p>
             </div>
@@ -267,7 +277,12 @@ export default function Screen() {
               className="ob-note mt-4 flex items-start gap-2 p-3 text-sm leading-6"
               style={{ border: "2px solid " + accent, borderRadius: brand.radius, color: ink }}
             >
-              <AlertCircle size={16} aria-hidden="true" className="mt-1 shrink-0" style={{ color: accent }} />
+              <AlertCircle
+                size={16}
+                aria-hidden="true"
+                className="mt-1 shrink-0"
+                style={{ color: accent }}
+              />
               <span>
                 <strong className="font-bold">Currency not changed.</strong> {saveError}
               </span>
@@ -321,7 +336,11 @@ export default function Screen() {
           Session
         </h2>
 
-        <Card data-wf="b-3-0" className="mt-4 bg-white p-4" style={{ border: "2px solid " + ink, borderRadius: brand.radius }}>
+        <Card
+          data-wf="b-3-0"
+          className="mt-4 bg-white p-4"
+          style={{ border: "2px solid " + ink, borderRadius: brand.radius }}
+        >
           <div className="flex items-start gap-3">
             <Avatar name="Sam Okonkwo" />
             <div className="min-w-0">
@@ -350,7 +369,8 @@ export default function Screen() {
           </dl>
           <p className="mt-4 flex items-center gap-2 text-xs" style={{ color: muted }}>
             <Clock size={13} aria-hidden="true" />
-            Last synced {ACCOUNT.lastSynced}. Edits made since then are kept on this device until the next sync.
+            Last synced {ACCOUNT.lastSynced}. Edits made since then are kept on this device until
+            the next sync.
           </p>
         </Card>
 
@@ -379,15 +399,20 @@ export default function Screen() {
           Delete account
         </h2>
         <p data-wf="b-5-0" className="mt-3 max-w-[62ch] text-sm leading-6">
-          Deleting your account removes your expenses, categories and currency setting permanently. This cannot be undone, and your
-          session ends straight away.
+          Deleting your account removes your expenses, categories and currency setting permanently.
+          This cannot be undone, and your session ends straight away.
         </p>
         <Button
           data-wf="b-6-0"
           ref={deleteBtnRef}
           onClick={() => setOpen(true)}
           className="mt-5 h-12 w-full justify-center gap-2 text-[15px] font-bold sm:w-1/2"
-          style={{ backgroundColor: accent, color: "#ffffff", border: "2px solid " + accent, borderRadius: brand.radius }}
+          style={{
+            backgroundColor: accent,
+            color: "#ffffff",
+            border: "2px solid " + accent,
+            borderRadius: brand.radius,
+          }}
         >
           <Trash size={16} aria-hidden="true" />
           Delete my account
@@ -411,10 +436,18 @@ export default function Screen() {
             aria-describedby="delete-body"
             onKeyDown={onPanelKeyDown}
             className="ob-pop w-full max-w-lg bg-white p-5 sm:p-6"
-            style={{ border: "2px solid " + accent, borderRadius: brand.radius, fontFamily: brand.fontBody }}
+            style={{
+              border: "2px solid " + accent,
+              borderRadius: brand.radius,
+              fontFamily: brand.fontBody,
+            }}
           >
             <div className="flex items-start justify-between gap-4">
-              <h2 id="delete-title" className="text-[20px] font-bold tracking-tight" style={{ fontFamily: brand.fontHeading }}>
+              <h2
+                id="delete-title"
+                className="text-[20px] font-bold tracking-tight"
+                style={{ fontFamily: brand.fontHeading }}
+              >
                 Confirm account deletion
               </h2>
               <Button
@@ -429,8 +462,8 @@ export default function Screen() {
             </div>
 
             <p id="delete-body" className="mt-3 text-sm leading-6">
-              This deletes {ACCOUNT.expenses} expenses, {ACCOUNT.categories} categories and your {savedCur.code} setting for{" "}
-              {ACCOUNT.email}. We cannot restore them afterwards.
+              This deletes {ACCOUNT.expenses} expenses, {ACCOUNT.categories} categories and your{" "}
+              {savedCur.code} setting for {ACCOUNT.email}. We cannot restore them afterwards.
             </p>
 
             <div className="mt-5">
@@ -454,7 +487,12 @@ export default function Screen() {
                 style={{ color: ink, borderColor: confirmError ? accent : ink }}
               />
               {confirmError ? (
-                <p id="confirm-delete-error" role="alert" className="ob-note mt-2 flex items-start gap-2 text-sm" style={{ color: accent }}>
+                <p
+                  id="confirm-delete-error"
+                  role="alert"
+                  className="ob-note mt-2 flex items-start gap-2 text-sm"
+                  style={{ color: accent }}
+                >
                   <AlertCircle size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
                   {confirmError}
                 </p>

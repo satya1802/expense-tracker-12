@@ -6,7 +6,6 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Check } = Icons;
 
 const PRODUCT = "expense tracker-1";
@@ -48,21 +47,31 @@ export default function Screen() {
     const next = {};
     const trimmed = email.trim();
     if (!trimmed) next.email = "Enter the email address you signed up with.";
-    else if (!EMAIL_SHAPE.test(trimmed)) next.email = "This is missing an @ or a domain. Check for a typo.";
+    else if (!EMAIL_SHAPE.test(trimmed))
+      next.email = "This is missing an @ or a domain. Check for a typo.";
     if (!password) next.password = "Enter your password.";
-    else if (password.length < 8) next.password = "Passwords on this app are 8 characters or longer.";
+    else if (password.length < 8)
+      next.password = "Passwords on this app are 8 characters or longer.";
 
     setErrors(next);
     setFormError("");
 
-    if (next.email) { emailRef.current && emailRef.current.focus(); return; }
-    if (next.password) { passwordRef.current && passwordRef.current.focus(); return; }
+    if (next.email) {
+      emailRef.current && emailRef.current.focus();
+      return;
+    }
+    if (next.password) {
+      passwordRef.current && passwordRef.current.focus();
+      return;
+    }
 
     setStatus("submitting");
     later(() => {
       if (trimmed.toLowerCase() !== ACCOUNT_EMAIL) {
         setStatus("idle");
-        setFormError("That email and password do not match an account. Both are kept as you typed them, so check them and try again.");
+        setFormError(
+          "That email and password do not match an account. Both are kept as you typed them, so check them and try again.",
+        );
         return;
       }
       setStatus("done");
@@ -77,7 +86,11 @@ export default function Screen() {
   return (
     <div
       className="flex min-h-screen flex-col bg-white"
-      style={{ color: brand.primaryColor, fontFamily: brand.fontBody, outlineColor: brand.primaryColor }}
+      style={{
+        color: brand.primaryColor,
+        fontFamily: brand.fontBody,
+        outlineColor: brand.primaryColor,
+      }}
     >
       <style>{`
         @keyframes wf-note-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
@@ -88,9 +101,17 @@ export default function Screen() {
         }
       `}</style>
 
-      <header className="flex items-center justify-between gap-4 px-6 py-5 sm:px-10" style={{ borderBottom: rule }}>
-        <p className="text-lg font-bold tracking-tight" style={{ fontFamily: brand.fontHeading }}>{PRODUCT}</p>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em]" style={{ color: brand.neutralColor }}>
+      <header
+        className="flex items-center justify-between gap-4 px-6 py-5 sm:px-10"
+        style={{ borderBottom: rule }}
+      >
+        <p className="text-lg font-bold tracking-tight" style={{ fontFamily: brand.fontHeading }}>
+          {PRODUCT}
+        </p>
+        <p
+          className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+          style={{ color: brand.neutralColor }}
+        >
           Private expense log
         </p>
       </header>
@@ -98,19 +119,31 @@ export default function Screen() {
       <div className="grid flex-1 lg:grid-cols-[480px_minmax(0,1fr)]">
         <main
           className="flex flex-col justify-center px-6 py-12 sm:px-10"
-          style={{ borderRight: typeof window !== "undefined" && window.innerWidth >= 1024 ? rule : "none" }}
+          style={{
+            borderRight: typeof window !== "undefined" && window.innerWidth >= 1024 ? rule : "none",
+          }}
         >
-          <h1 data-wf="b-0-0" className="text-4xl font-bold tracking-tight" style={{ fontFamily: brand.fontHeading }}>
+          <h1
+            data-wf="b-0-0"
+            className="text-4xl font-bold tracking-tight"
+            style={{ fontFamily: brand.fontHeading }}
+          >
             Sign in
           </h1>
-          <p data-wf="b-1-0" className="mt-3 max-w-[38ch] text-sm leading-relaxed" style={{ color: brand.neutralColor }}>
+          <p
+            data-wf="b-1-0"
+            className="mt-3 max-w-[38ch] text-sm leading-relaxed"
+            style={{ color: brand.neutralColor }}
+          >
             Sign in to see your own expenses, filters and totals.
           </p>
 
           <form className="mt-10" onSubmit={handleSubmit} noValidate>
             <div data-wf="b-2-0" className="space-y-5">
               <div className="space-y-2">
-                <label htmlFor="signin-email" className={labelClass}>Email</label>
+                <label htmlFor="signin-email" className={labelClass}>
+                  Email
+                </label>
                 <input
                   data-wf="i-2-0-0"
                   id="signin-email"
@@ -122,12 +155,22 @@ export default function Screen() {
                   disabled={locked}
                   aria-invalid={errors.email ? "true" : undefined}
                   aria-describedby={errors.email ? "signin-email-error" : undefined}
-                  onChange={(e) => { setEmail(e.target.value); if (errors.email) setErrors((p) => ({ ...p, email: undefined })); }}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
+                  }}
                   className="w-full bg-white px-3 text-sm outline-none transition-colors duration-150 focus:ring-2 disabled:opacity-60"
-                  style={{ ...field, borderColor: errors.email ? brand.accentColor : brand.primaryColor }}
+                  style={{
+                    ...field,
+                    borderColor: errors.email ? brand.accentColor : brand.primaryColor,
+                  }}
                 />
                 {errors.email ? (
-                  <p id="signin-email-error" className="wf-note flex gap-2 text-xs font-semibold" style={{ color: brand.accentColor }}>
+                  <p
+                    id="signin-email-error"
+                    className="wf-note flex gap-2 text-xs font-semibold"
+                    style={{ color: brand.accentColor }}
+                  >
                     <Icons.AlertCircle aria-hidden className="mt-px h-3.5 w-3.5 shrink-0" />
                     <span>{errors.email}</span>
                   </p>
@@ -135,7 +178,9 @@ export default function Screen() {
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="signin-password" className={labelClass}>Password</label>
+                <label htmlFor="signin-password" className={labelClass}>
+                  Password
+                </label>
                 <input
                   data-wf="i-2-0-1"
                   id="signin-password"
@@ -146,12 +191,22 @@ export default function Screen() {
                   disabled={locked}
                   aria-invalid={errors.password ? "true" : undefined}
                   aria-describedby={errors.password ? "signin-password-error" : undefined}
-                  onChange={(e) => { setPassword(e.target.value); if (errors.password) setErrors((p) => ({ ...p, password: undefined })); }}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (errors.password) setErrors((p) => ({ ...p, password: undefined }));
+                  }}
                   className="w-full bg-white px-3 text-sm outline-none transition-colors duration-150 focus:ring-2 disabled:opacity-60"
-                  style={{ ...field, borderColor: errors.password ? brand.accentColor : brand.primaryColor }}
+                  style={{
+                    ...field,
+                    borderColor: errors.password ? brand.accentColor : brand.primaryColor,
+                  }}
                 />
                 {errors.password ? (
-                  <p id="signin-password-error" className="wf-note flex gap-2 text-xs font-semibold" style={{ color: brand.accentColor }}>
+                  <p
+                    id="signin-password-error"
+                    className="wf-note flex gap-2 text-xs font-semibold"
+                    style={{ color: brand.accentColor }}
+                  >
                     <Icons.AlertCircle aria-hidden className="mt-px h-3.5 w-3.5 shrink-0" />
                     <span>{errors.password}</span>
                   </p>
@@ -163,7 +218,11 @@ export default function Screen() {
               <p
                 role="alert"
                 className="wf-note mt-5 flex gap-2 px-3 py-3 text-xs font-semibold leading-relaxed"
-                style={{ border: `2px solid ${brand.accentColor}`, borderRadius: brand.radius, color: brand.accentColor }}
+                style={{
+                  border: `2px solid ${brand.accentColor}`,
+                  borderRadius: brand.radius,
+                  color: brand.accentColor,
+                }}
               >
                 <Icons.AlertCircle aria-hidden className="mt-px h-4 w-4 shrink-0" />
                 <span>{formError}</span>
@@ -176,13 +235,19 @@ export default function Screen() {
               disabled={locked}
               aria-busy={busy || undefined}
               className="mt-6 h-11 w-full text-sm font-bold uppercase tracking-[0.16em] text-white outline-none transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 hover:opacity-90 active:opacity-100 disabled:opacity-60"
-              style={{ backgroundColor: brand.primaryColor, borderRadius: brand.radius, outlineColor: brand.primaryColor }}
+              style={{
+                backgroundColor: brand.primaryColor,
+                borderRadius: brand.radius,
+                outlineColor: brand.primaryColor,
+              }}
             >
               {busy ? "Checking your details" : done ? "Opening your expenses" : "Sign in"}
             </button>
 
             <p role="status" aria-live="polite" className="mt-3 min-h-[20px] text-xs font-semibold">
-              {busy ? <span style={{ color: brand.neutralColor }}>Checking your details.</span> : null}
+              {busy ? (
+                <span style={{ color: brand.neutralColor }}>Checking your details.</span>
+              ) : null}
               {done ? (
                 <span className="wf-note inline-flex items-center gap-2">
                   <Icons.CheckCircle aria-hidden className="h-3.5 w-3.5" />
@@ -192,7 +257,10 @@ export default function Screen() {
             </p>
           </form>
 
-          <div className="mt-8 grid grid-cols-1 gap-x-6 pt-5 sm:grid-cols-2" style={{ borderTop: hairline }}>
+          <div
+            className="mt-8 grid grid-cols-1 gap-x-6 pt-5 sm:grid-cols-2"
+            style={{ borderTop: hairline }}
+          >
             <button
               data-wf="b-4-0"
               type="button"
@@ -221,7 +289,8 @@ export default function Screen() {
                 className="wf-note col-span-full mt-1 max-w-[46ch] text-xs leading-relaxed sm:text-right"
                 style={{ color: brand.neutralColor }}
               >
-                Type your email in the field above and we will send a reset link to it. The link works once and expires after one hour.
+                Type your email in the field above and we will send a reset link to it. The link
+                works once and expires after one hour.
               </p>
             ) : null}
           </div>
@@ -232,7 +301,8 @@ export default function Screen() {
 
       <footer className="px-6 py-4 sm:px-10" style={{ borderTop: rule }}>
         <p className="text-xs" style={{ color: brand.neutralColor }}>
-          Your expenses, categories and totals are private to your account. Free to use, no payment details asked for.
+          Your expenses, categories and totals are private to your account. Free to use, no payment
+          details asked for.
         </p>
       </footer>
     </div>
